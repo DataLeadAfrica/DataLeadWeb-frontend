@@ -497,6 +497,26 @@ body.sv-open{overflow:hidden}
 .hd-hub-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .hd-hub-row:last-child{border-bottom:none}
 .hd-hub-row small{display:block;color:var(--muted);font-size:12px}
+/* overtime in pay, and the 13th month */
+.otp{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.otp h4{font-family:var(--display-md);font-size:13.5px;margin:0 0 2px}
+.otp .ps{margin-bottom:8px}
+.otp-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.otp-row:last-child{border-bottom:none}
+.otp-row small{display:block;color:var(--muted);font-size:12px}
+.otp-row label{display:flex;gap:7px;align-items:center;margin:0;font-size:13px;color:var(--clr-gray);white-space:nowrap;cursor:pointer}
+.otp-row input{width:17px;height:17px;accent-color:var(--clr-orange)}
+.otp-row.off b{text-decoration:line-through;color:var(--muted)}
+.tm13-sum{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:-6px 0 10px}
+.tm13-sum b{font-family:var(--display);font-size:20px;color:var(--ink);display:block;font-weight:500}
+.tm13-plan{background:var(--paper,#f8f7f4);border-radius:10px;padding:14px 16px;margin:6px 0 10px;font-size:13px}
+.tm13-plan h5{font-family:var(--display-md);font-size:13px;margin:10px 0 3px}
+.tm13-plan .txt{white-space:pre-line;color:var(--clr-gray);line-height:1.5}
+.tm13-plan table{width:100%;border-collapse:collapse;margin-top:4px}
+.tm13-plan td,.tm13-plan th{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tm13-plan th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tm13-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tm13-act button{font-size:12.5px;padding:6px 12px}
 </style>
 <script src="/cowrie-shell/notice.js" defer></script>
 </head>
@@ -660,6 +680,7 @@ body.sv-open{overflow:hidden}
     <div id="ad-loans"></div>
     <div id="ad-leave"></div>
     <div id="ad-holds"></div>
+    <div id="ad-13"></div>
     <div id="ad-notice"></div>
 
     <div class="section-label">Where to</div>
@@ -735,6 +756,7 @@ body.sv-open{overflow:hidden}
       </div>
       <div class="money" id="p-money">&mdash;</div>
       <div class="hist" id="p-hist"></div>
+      <div id="p-ot"></div>
 
       <div id="promo" class="hidden" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--line)">
         <div class="grid2">
@@ -1870,6 +1892,7 @@ async function loadHub(){
   adMoney();   // the money, from the Finance ledger
   adLeave();   // who is on leave, and when they are back
   adHolds();   // indefinite leave, and anyone asking to come back
+  ad13();      // the 13th month plans
   adNotice();  // the notice at the top of everyone's pages
   const { data, error } = await db.from("firm_at_a_glance").select("*").maybeSingle();
   if(oops("The firm", error)) return;
@@ -2702,7 +2725,7 @@ async function openPerson(id){
   $("p-alert").innerHTML = blocks.length
     ? '<div class="alert warn"><b>Needs attention</b>' + blocks.join(" ") + '</div>' : "";
 
-  await Promise.all([ pGlance(id, P_Y, P_M), pMonth(id, P_Y, P_M), pApprove(id, P_Y, P_M), pTargets(id), pPay(id), pFacts(), pAppts(id), pComplete(id), paintPermit(), pDeleteCheck(id), pDiscipline(id), pLeave(id), pHold(id) ]);
+  await Promise.all([ pGlance(id, P_Y, P_M), pMonth(id, P_Y, P_M), pApprove(id, P_Y, P_M), pTargets(id), pPay(id), pFacts(), pAppts(id), pComplete(id), paintPermit(), pDeleteCheck(id), pDiscipline(id), pLeave(id), pHold(id), pOvertime(id) ]);
   set("pr-eff", iso(new Date(Y, M, 1)));   // default: the first of next month
   set("st-eff", iso(now));
   $("promo").classList.add("hidden"); $("stat").classList.add("hidden"); $("typ").classList.add("hidden");
@@ -3881,6 +3904,105 @@ async function adHolds(){
   '</div>';
 }
 window.hdShow = hdShow; window.hdLimit = hdLimit; window.hdStart = hdStart; window.hdBack = hdBack; window.hdEnd = hdEnd;
+
+// ============================================================
+// OVERTIME IN PAY  (the CEO's switch, on a person's Pay panel)
+// For any month not yet certified, overtime can be left out of pay or put
+// back. The pay is recalculated at once. Shown only to the CEO.
+// ============================================================
+async function pOvertime(id){
+  const box = $("p-ot"); if(!box) return;
+  const { data, error } = await db.rpc("admin_overtime_months", { p_staff: id });
+  if(error || !data){ box.innerHTML = ""; return; }
+  const rows = data.filter(r => Number(r.hours_logged) > 0 || r.include === false);
+  if(!rows.length){ box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="otp"><h4>Overtime in pay</h4><div class="ps">Untick to leave a month’s overtime out of their pay. Pay is recalculated at once. Certified months cannot be changed.</div>' +
+    rows.map(r => {
+      const locked = r.line_status === "certified" || r.line_status === "paid";
+      const label = MONTHS[r.month - 1] + " " + r.year;
+      const pay = r.extra_pay === null || r.extra_pay === undefined ? "pay not worked out yet" : N(r.extra_pay) + " overtime in pay";
+      const who = r.include === false ? "Left out" + (r.set_by_name ? " by " + esc(r.set_by_name) : "") + (r.reason ? ": " + esc(r.reason) : "") : "";
+      return '<div class="otp-row' + (r.include === false ? " off" : "") + '"><span><b>' + label + '</b><small>' +
+          Number(r.hours_logged) + ' extra hours logged · ' + pay + (locked ? " · " + r.line_status : "") + '</small>' +
+          (who ? '<small>' + who + '</small>' : "") + '</span>' +
+        '<label title="' + (locked ? "This month is " + r.line_status + "." : "") + '"><input type="checkbox"' + (r.include !== false ? " checked" : "") + (locked ? " disabled" : "") +
+          ' onchange="pOtSet(' + r.year + ',' + r.month + ',this)"> Include</label></div>';
+    }).join("") + '</div>';
+}
+async function pOtSet(y, m, el){
+  const include = el.checked, label = MONTHS[m - 1] + " " + y;
+  let reason = null;
+  if(!include){
+    reason = prompt("Leave " + label + " overtime out of " + P.full_name + "'s pay? A short reason for the record (optional):", "");
+    if(reason === null){ el.checked = true; return; }
+  } else if(!confirm("Put " + label + " overtime back into " + P.full_name + "'s pay?")){ el.checked = false; return; }
+  el.disabled = true;
+  const { data, error } = await db.rpc("admin_set_overtime", { p_staff: P.id, p_year: y, p_month: m, p_include: include, p_reason: reason });
+  if(error){ el.checked = !include; el.disabled = false; toast("Not changed. " + error.message); return; }
+  toast((include ? "Overtime included" : "Overtime left out") + (data && data.recomputed ? ". " + label + " pay recalculated." : ". It applies when " + label + " pay is worked out."));
+  pOvertime(P.id);
+  if(typeof pMonth === "function") pMonth(P.id, P_Y, P_M).catch(() => {});
+}
+window.pOtSet = pOtSet;
+
+// ============================================================
+// THE 13TH MONTH  (Admin home)
+// Everyone on payroll and where their plan stands. The CEO or COO can
+// read a plan here and give the final approval, as well as on the staff page.
+// ============================================================
+const TM13_LABEL = { "not started":"Not started", draft:"Writing", submitted:"With line manager", manager_approved:"Waiting for you",
+                     returned:"Sent back", approved:"Approved", declined:"Not approved" };
+async function ad13(){
+  const box = $("ad-13"); if(!box) return;
+  const { data, error } = await db.rpc("admin_thirteenth_overview");
+  if(error || !data || !data.length){ box.innerHTML = ""; return; }
+  const c = k => data.filter(r => r.status === k).length;
+  const sent = data.filter(r => ["submitted","manager_approved","approved"].includes(r.status)).length;
+  box.innerHTML = '<div class="panel"><h3>13th month</h3><div class="ps">Plans for January to March 2027. Due Tuesday 15 December. Line manager first, then the CEO or the COO.</div>' +
+    '<div class="tm13-sum"><span><b>' + sent + ' of ' + data.length + '</b>sent</span><span><b>' + c("manager_approved") + '</b>waiting for final approval</span>' +
+      '<span><b>' + c("approved") + '</b>approved</span><span><b>' + (c("not started") + c("draft")) + '</b>not sent yet</span></div>' +
+    data.map(r => {
+      const pill = r.status === "approved" ? "green" : r.status === "declined" ? "red" : "";
+      return '<div class="hd-hub-row" style="flex-wrap:wrap"><span><b>' + esc(r.staff) + '</b><small>' + esc(r.department || "") +
+          (r.line_manager ? " · reports to " + esc(r.line_manager) : "") + (r.submitted_at ? " · sent " + fmtDate(String(r.submitted_at).slice(0,10)) : "") + '</small></span>' +
+        '<span><span class="hd-pill ' + pill + '">' + (TM13_LABEL[r.status] || r.status) + '</span>' +
+          (r.plan_id && !["not started","draft"].includes(r.status) ? ' <button style="margin-left:8px;font-size:12px;padding:4px 10px" onclick="ad13Read(' + r.plan_id + ',this)">Read</button>' : "") +
+        '</span><div id="tm13-' + r.plan_id + '" style="flex-basis:100%"></div></div>';
+    }).join("") + '</div>';
+}
+async function ad13Read(id, b){
+  const slot = $("tm13-" + id); if(!slot) return;
+  if(slot.innerHTML){ slot.innerHTML = ""; b.textContent = "Read"; return; }
+  const { data: t, error } = await db.rpc("thirteenth_plan", { p_id: id });
+  if(error){ toast(error.message); return; }
+  b.textContent = "Close";
+  const q1 = t.q1_plan || {}, mo = { jan:"January 2027", feb:"February 2027", mar:"March 2027" };
+  const canFinal = t.status === "manager_approved" || (t.status === "submitted" && (!t.has_manager || t.i_manage));
+  slot.innerHTML = '<div class="tm13-plan">' +
+    (t.manager_name ? '<div style="color:var(--green);font-size:12.5px">Approved by ' + esc(t.manager_name) + (t.manager_note ? ": “" + esc(t.manager_note) + "”" : "") + '</div>' : "") +
+    (t.returned_note ? '<div style="color:var(--amber);font-size:12.5px">Sent back: “' + esc(t.returned_note) + '”</div>' : "") +
+    ["jan","feb","mar"].map(m => '<h5>' + mo[m] + '</h5><div class="txt">' + esc(q1[m] || "—") + '</div>').join("") +
+    '<h5>Action plan for January</h5><table><tr><th>What</th><th>Result</th><th>By</th></tr>' +
+      (t.january_actions || []).map(a => '<tr><td>' + esc(a.action) + '</td><td>' + esc(a.result) + '</td><td style="white-space:nowrap">' + fmtDate(a.due) + '</td></tr>').join("") + '</table>' +
+    '<h5>Goals and targets</h5><table><tr><th>Goal</th><th>Measured by</th><th>Target</th></tr>' +
+      (t.goals || []).map(g => '<tr><td>' + esc(g.goal) + '</td><td>' + esc(g.measure) + '</td><td>' + esc(g.target) + '</td></tr>').join("") + '</table>' +
+    (canFinal ? '<div class="tm13-act"><button class="btn-primary" onclick="ad13Decide(' + id + ',\'approve\')">Give final approval</button>' +
+       '<button onclick="ad13Decide(' + id + ',\'return\')">Send back to improve</button><button onclick="ad13Decide(' + id + ',\'decline\')">Decline</button></div>'
+     : t.status === "submitted" ? '<div style="margin-top:10px;font-size:12.5px;color:var(--muted)">Waiting for their line manager first.</div>' : "") +
+  '</div>';
+}
+async function ad13Decide(id, action){
+  let note = null;
+  if(action === "approve") note = prompt("A note for them (optional):", "");
+  else note = prompt(action === "return" ? "What needs to improve? They will see this." : "Why is it declined? They will see this.");
+  if(note === null) return;
+  if(action !== "approve" && !note.trim()){ toast("A note is needed."); return; }
+  const { data, error } = await db.rpc("decide_thirteenth", { p_id: id, p_action: action, p_note: note || null });
+  if(error){ toast("Not done. " + error.message); return; }
+  toast(data === "approved" ? "Approved. They qualify for the 13th month." : data === "returned" ? "Sent back with your note." : data === "declined" ? "Declined." : "Done.");
+  ad13();
+}
+window.ad13Read = ad13Read; window.ad13Decide = ad13Decide;
 
 // staff loans waiting for the CEO or COO, on the Admin home
 window.adLoanDecide = adLoanDecide;

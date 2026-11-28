@@ -483,6 +483,38 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 .hq-act button{font-size:13px;padding:8px 12px}
 .hq-small{font-size:12px;color:var(--muted);margin-top:8px}
 .hq a{color:var(--clr-orange);font-weight:600}
+/* ---------- 13th month ---------- */
+.tm-card{border-color:var(--clr-orange-medium)}
+.tm-card h3{margin-bottom:4px}
+.tm-card p{font-size:13.5px;color:var(--muted);margin:0 0 12px;line-height:1.55}
+.tm-card.done{border-color:var(--green);background:var(--green-bg)}
+.tm-card.done h3,.tm-card.done .eyebrow{color:var(--green)}
+.tm-card.back{border-color:var(--amber-line);background:var(--amber-bg)}
+.tm-card.back .eyebrow{color:var(--amber)}
+.tm-left{display:inline-block;font-size:12px;color:var(--clr-orange);background:#fff3ea;border-radius:99px;padding:2px 10px;margin-left:6px;vertical-align:middle}
+.tm-row{display:grid;grid-template-columns:1.3fr 1fr 150px 34px;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.tm-row.g{grid-template-columns:1.3fr 1fr 130px 34px}
+.tm-row:first-child{border-top:none}
+.tm-row input{padding:9px 10px;font-size:13.5px}
+.tm-row .x{padding:8px 0;font-size:15px;line-height:1;color:var(--faint);background:none;border:1px solid var(--line);border-radius:8px}
+.tm-row .x:hover{color:var(--red);border-color:var(--red)}
+.tm-head{display:grid;grid-template-columns:1.3fr 1fr 150px 34px;gap:8px;font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.tm-head.g{grid-template-columns:1.3fr 1fr 130px 34px}
+.tm-count{font-size:12px;color:var(--faint);margin-top:5px}
+.tm-count.ok{color:var(--green)}
+.tm-ro .tm-row .x,.tm-ro .tm-add{display:none}
+.tm-view h4{font-family:var(--display-md);font-size:14px;margin:14px 0 4px}
+.tm-view .txt{white-space:pre-line;font-size:13.5px;color:var(--clr-gray);line-height:1.55}
+.tm-view table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.tm-view th{text-align:left;font-weight:600;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+.tm-view td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+@media (max-width:620px){
+  .tm-row,.tm-row.g{grid-template-columns:1fr 34px}
+  .tm-row input:nth-child(1){grid-column:1/2}
+  .tm-row input:nth-child(2),.tm-row input:nth-child(3){grid-column:1/2}
+  .tm-row .x{grid-column:2;grid-row:1}
+  .tm-head{display:none}
+}
 /* ---------- weekend class ---------- */
 .shell.wknd .sbody{stroke-dasharray:2 2}
 .wc{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
@@ -600,6 +632,8 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 
     <div id="lvp-home"></div>
 
+    <div id="tm-home"></div>
+
     <button class="waiting hidden" id="waiting" onclick="go('approvals')"></button>
 
     <div class="strap">
@@ -631,6 +665,7 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
       <button onclick="go('timesheet')">Sign off the month</button>
       <button onclick="go('leave')">Leave</button>
       <button onclick="go('overtime')">Overtime</button>
+      <button id="tm-more" class="hidden" onclick="go('thirteenth')">13th month</button>
       <button onclick="go('req')">Requisition</button>
       <button onclick="go('policies')">Policies and targets</button>
       <button id="dc-more" class="hidden" onclick="go('dc')">Queries and warnings</button>
@@ -773,6 +808,12 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
       <h3>Overtime awaiting you</h3>
       <p class="cardsub">Overtime is paid only when approved, and never more than the hours approved. You can approve fewer hours than asked.</p>
       <div id="ap-ot"><p style="color:var(--faint);font-size:13px">Loading&hellip;</p></div>
+    </div>
+
+    <div class="card">
+      <h3>13th month plans awaiting you</h3>
+      <p class="cardsub">Each person's plan for January to March 2027. The line manager approves first, then the CEO or the COO. Approving it qualifies them for the 13th month salary.</p>
+      <div id="ap-tm"><p style="color:var(--faint);font-size:13px">Loading&hellip;</p></div>
     </div>
 
     <div class="card hidden" id="ap-info-card">
@@ -1053,6 +1094,68 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
     <div class="card">
       <h3>Your overtime</h3>
       <div id="ot-list"><p style="color:var(--faint);font-size:13px">Loading&hellip;</p></div>
+    </div>
+  </section>
+
+  <!-- ---------- 13th month: the person's plan ---------- -->
+  <section id="v-thirteenth" class="hidden">
+    <button class="back" onclick="go('home')">&larr; Back</button>
+    <div class="eyebrow">13th month salary &middot; 2026</div>
+    <h1 style="font-size:26px;margin-bottom:4px">Your plan for 2027</h1>
+    <p style="color:var(--muted);margin-bottom:18px" id="tm-lede">To receive the 13th month salary, one month&rsquo;s gross pay, send in a detailed workplan for January to March 2027, a careful action plan for January, and your goals and targets. Your line manager approves it, then the CEO or the COO.</p>
+    <div id="tm-state"></div>
+
+    <div id="tm-form">
+      <div class="card">
+        <h3>1. Workplan: January to March 2027</h3>
+        <p class="cardsub">For each month: the main activities, what each will produce, and for which project or client. A full paragraph for each month.</p>
+        <div class="fld"><label for="tm-jan">January 2027</label><textarea id="tm-jan" rows="5" oninput="tmCount('jan')"></textarea><div class="tm-count" id="tm-jan-n"></div></div>
+        <div class="fld"><label for="tm-feb">February 2027</label><textarea id="tm-feb" rows="5" oninput="tmCount('feb')"></textarea><div class="tm-count" id="tm-feb-n"></div></div>
+        <div class="fld"><label for="tm-mar">March 2027</label><textarea id="tm-mar" rows="5" oninput="tmCount('mar')"></textarea><div class="tm-count" id="tm-mar-n"></div></div>
+      </div>
+
+      <div class="card">
+        <h3>2. Action plan for January 2027</h3>
+        <p class="cardsub">At least 5 actions. For each: what you will do, the result it will produce, and the day in January it will be done by.</p>
+        <div class="tm-head"><span>What you will do</span><span>The result</span><span>Done by</span><span></span></div>
+        <div id="tm-acts"></div>
+        <button class="rowbtn tm-add" style="padding:6px 12px;font-size:12.5px;margin-top:8px" onclick="tmAddRow('acts')">+ Add an action</button>
+      </div>
+
+      <div class="card">
+        <h3>3. Goals and targets</h3>
+        <p class="cardsub">At least 3. For each: the goal, how it will be measured, and the target you commit to (a number, a percentage or a date).</p>
+        <div class="tm-head g"><span>The goal</span><span>How it is measured</span><span>Target</span><span></span></div>
+        <div id="tm-goals"></div>
+        <button class="rowbtn tm-add" style="padding:6px 12px;font-size:12.5px;margin-top:8px" onclick="tmAddRow('goals')">+ Add a goal</button>
+      </div>
+
+      <div class="card" id="tm-send">
+        <div id="tm-msg"></div>
+        <div class="mp-act">
+          <button id="tm-save" onclick="tmSave(false)">Save and finish later</button>
+          <button class="btn-primary" id="tm-btn" onclick="tmSave(true)">Send to my line manager</button>
+        </div>
+        <p class="hint" style="margin-top:10px">Save as often as you like. Once you send it, it can be changed only if it is sent back to you.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- 13th month: an approver reads a plan ---------- -->
+  <section id="v-tmreview" class="hidden">
+    <button class="back" onclick="go('approvals')">&larr; Approvals</button>
+    <div class="eyebrow" id="tr-eyebrow">13th month plan</div>
+    <h1 style="font-size:26px;margin-bottom:4px" id="tr-name">&mdash;</h1>
+    <p style="color:var(--muted);margin-bottom:18px" id="tr-stage">&mdash;</p>
+    <div class="card tm-view" id="tr-body"><p style="color:var(--faint);font-size:13px">Loading&hellip;</p></div>
+    <div class="card">
+      <div class="fld"><label for="tr-note">Note to them (needed if you send it back or decline)</label><textarea id="tr-note" rows="3"></textarea></div>
+      <div id="tr-msg"></div>
+      <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button onclick="tmDecide('decline')">Decline</button>
+        <button onclick="tmDecide('return')">Send back to improve</button>
+        <button class="btn-primary" id="tr-ok" onclick="tmDecide('approve')">Approve</button>
+      </div>
     </div>
   </section>
 
@@ -1505,7 +1608,7 @@ window.reviewTs=reviewTs; window.reviewPlan=reviewPlan; window.openReview=openRe
 window.openPlanReview=openPlanReview; window.setTarget=setTarget; window.rateTarget=rateTarget;
 window.loadTeamTargets=loadTeamTargets; window.tgKind=tgKind; window.tgDates=tgDates;
 
-const VIEWS = ["home","profile","timesheet","plans","approvals","review","planreview","team","finance","policies","leave","overtime","req","dc"];
+const VIEWS = ["home","profile","timesheet","plans","approvals","review","planreview","team","finance","policies","leave","overtime","req","dc","thirteenth","tmreview"];
 function go(v){
   VIEWS.forEach(k => $("v-"+k).classList.toggle("hidden", k!==v));
   window.scrollTo(0,0);
@@ -1516,6 +1619,7 @@ function go(v){
   if(v === "team") loadTeam();
   if(v === "leave") loadLeave();
   if(v === "overtime") loadOvertime();
+  if(v === "thirteenth") loadThirteenth();
   if(v === "req") loadReq();
   if(v === "finance") loadMyFinance();
   if(v === "dc") loadMyDiscipline();
@@ -1632,6 +1736,7 @@ async function enterApp(){
   loadTimesheet();          // the strip is the home screen now
   loadMinis(); loadWaiting(); checkPayday(); loadGoals();
   lvpHome();                // the leave bars: yours, and your team's
+  tmHome().catch(e => console.warn("13th month:", e));
   loadMyDiscipline();       // the red banner, if anything is open
 
   // Load the approvals queue for everybody. The three views behind it
@@ -2638,7 +2743,8 @@ async function loadApprovals(){
         esc(e && e.message ? e.message : String(e)) + '</div>';
     }),
     loadLeaveInfo().catch(e => console.warn("leave for information:", e)),
-    loadOtQueue().catch(e => console.warn("overtime queue:", e))
+    loadOtQueue().catch(e => console.warn("overtime queue:", e)),
+    loadTmQueue().catch(e => console.warn("13th month queue:", e))
   ]);
 }
 
@@ -3542,6 +3648,222 @@ async function otDecide(id, approve, asked){
 }
 window.otHint = otHint; window.otAsk = otAsk; window.otCancel = otCancel; window.otDecide = otDecide;
 
+// ============================================================
+// 13TH MONTH SALARY
+// One month's gross pay for 2026, earned by sending a detailed plan for
+// January to March 2027. Line manager first, then the CEO or the COO.
+// The rules (deadline, how much detail) live in the database; this page
+// shows them and says what is missing.
+// ============================================================
+let TM = null;
+const TM_MIN = 150;
+const TM_MONTHS = ["jan", "feb", "mar"];
+function tmLong(iso){ return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"long" }); }
+function tmDaysTo(iso, today){ return Math.round((new Date(iso + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5); }
+
+async function tmFetch(){
+  const { data, error } = await db.rpc("my_thirteenth");
+  if(error){ console.warn("13th month:", error.message); return null; }
+  TM = data; return data;
+}
+
+// the card on the home screen
+async function tmHome(){
+  const box = $("tm-home"), more = $("tm-more"); if(!box) return;
+  const t = await tmFetch();
+  if(!t || !t.eligible){ box.innerHTML = ""; if(more) more.classList.add("hidden"); return; }
+  if(more) more.classList.remove("hidden");
+  const s = t.settings, plan = t.plan, st = plan ? plan.status : "none";
+  const left = tmDaysTo(s.deadline, s.today);
+  let cls = "", ey = "13th month salary", h, p, cta = "Open my plan →";
+  if(st === "none" || st === "draft"){
+    if(left < 0){ box.innerHTML = ""; return; }   // closed, and nothing was sent
+    h = (st === "draft" ? "Finish your plan for 2027" : "Earn your 13th month salary") +
+        '<span class="tm-left">' + (left === 0 ? "last day today" : left === 1 ? "1 day left" : left + " days left") + '</span>';
+    p = "Send your workplan for January to March 2027, your action plan for January, and your goals and targets by " +
+        tmLong(s.deadline) + ". Once your line manager and the CEO or COO approve it, you receive one month’s gross salary with December.";
+    cta = st === "draft" ? "Carry on with my plan →" : "Start my plan →";
+  } else if(st === "submitted"){
+    h = "Your plan is with your line manager";
+    p = "Sent on " + fmtDate(String(plan.submitted_at).slice(0,10)) + ". You will see here when it has been approved.";
+    cta = "See my plan →";
+  } else if(st === "manager_approved"){
+    h = "Your manager has approved your plan";
+    p = "It is now with the CEO or the COO for the final approval.";
+    cta = "See my plan →";
+  } else if(st === "returned"){
+    cls = "back"; ey = "13th month salary · sent back";
+    h = "Your plan needs a little more work";
+    p = (plan.returned_note ? "“" + esc(plan.returned_note) + "” " : "") +
+        "Make the changes and send it again by " + tmLong(s.resubmit_until) + ".";
+    cta = "Correct my plan →";
+  } else if(st === "approved"){
+    cls = "done"; ey = "13th month salary · approved";
+    h = "Your 13th month salary is approved";
+    p = "Thank you for a clear plan for 2027. One month’s gross salary will be paid with December, as a separate payment.";
+    cta = "See my plan →";
+  } else {
+    ey = "13th month salary";
+    h = "Your plan was not approved";
+    p = plan.final_note ? "Reason: " + esc(plan.final_note) : "Speak to your line manager if you would like to know more.";
+    cta = "See my plan →";
+  }
+  box.innerHTML = '<div class="card tm-card ' + cls + '"><div class="eyebrow">' + ey + '</div><h3>' + h + '</h3><p>' + p + '</p>' +
+    '<button class="' + (cls ? "" : "btn-primary") + '" onclick="go(\'thirteenth\')">' + cta + '</button></div>';
+}
+
+function tmRowHtml(kind, r){
+  r = r || {};
+  if(kind === "acts"){
+    return '<div class="tm-row">' +
+      '<input data-k="action" placeholder="e.g. Clean the Kano baseline data" value="' + esc(r.action || "") + '" aria-label="What you will do">' +
+      '<input data-k="result" placeholder="e.g. A clean dataset" value="' + esc(r.result || "") + '" aria-label="The result">' +
+      '<input data-k="due" type="date" min="2027-01-01" max="2027-01-31" value="' + esc(r.due || "") + '" aria-label="Done by">' +
+      '<button class="x" title="Remove" onclick="tmDelRow(this)">×</button></div>';
+  }
+  return '<div class="tm-row g">' +
+    '<input data-k="goal" placeholder="e.g. Deliver the GIZ baseline report" value="' + esc(r.goal || "") + '" aria-label="The goal">' +
+    '<input data-k="measure" placeholder="e.g. Report accepted by the client" value="' + esc(r.measure || "") + '" aria-label="How it is measured">' +
+    '<input data-k="target" placeholder="e.g. By 28 Feb" value="' + esc(r.target || "") + '" aria-label="Target">' +
+    '<button class="x" title="Remove" onclick="tmDelRow(this)">×</button></div>';
+}
+function tmAddRow(kind){ $("tm-" + kind).insertAdjacentHTML("beforeend", tmRowHtml(kind)); }
+function tmDelRow(b){ b.closest(".tm-row").remove(); }
+function tmCount(m){
+  const n = (val("tm-" + m) || "").length, el = $("tm-" + m + "-n"); if(!el) return;
+  el.className = "tm-count" + (n >= TM_MIN ? " ok" : "");
+  el.textContent = n >= TM_MIN ? "✓ " + n + " characters" : n + " of at least " + TM_MIN + " characters";
+}
+function tmRows(kind){
+  return [...document.querySelectorAll("#tm-" + kind + " .tm-row")].map(row => {
+    const o = {}; row.querySelectorAll("input").forEach(i => o[i.dataset.k] = i.value.trim()); return o;
+  }).filter(o => Object.values(o).some(Boolean));
+}
+
+async function loadThirteenth(){
+  const t = await tmFetch();
+  const state = $("tm-state"), form = $("tm-form");
+  if(!t){ state.innerHTML = '<div class="alert err"><b>Could not load</b>Please try again in a moment.</div>'; form.classList.add("hidden"); return; }
+  if(!t.eligible){
+    state.innerHTML = '<div class="alert info"><b>Not for this role</b>The 13th month salary is for staff and corps members on payroll.</div>';
+    form.classList.add("hidden"); return;
+  }
+  form.classList.remove("hidden");
+  const s = t.settings, plan = t.plan || {}, st = t.plan ? plan.status : "none";
+  const q1 = plan.q1_plan || {};
+  TM_MONTHS.forEach(m => { set("tm-" + m, q1[m] || ""); tmCount(m); });
+  const acts = (plan.january_actions && plan.january_actions.length) ? plan.january_actions : [{},{},{},{},{}];
+  const goals = (plan.goals && plan.goals.length) ? plan.goals : [{},{},{}];
+  $("tm-acts").innerHTML = acts.map(r => tmRowHtml("acts", r)).join("");
+  $("tm-goals").innerHTML = goals.map(r => tmRowHtml("goals", r)).join("");
+
+  const amount = t.amount ? " (" + N(t.amount) + ")" : "";
+  const editable = st === "none" || st === "draft" || st === "returned";
+  const closed = st === "returned" ? s.today > s.resubmit_until : s.today > s.deadline;
+  let html = "";
+  if(st === "none" || st === "draft"){
+    html = closed
+      ? '<div class="alert warn"><b>Closed</b>Plans had to be sent by ' + tmLong(s.deadline) + '. You can still save your plan for your own use.</div>'
+      : '<div class="alert info"><b>Send by ' + tmLong(s.deadline) + '</b>Your 13th month salary would be one month’s gross pay' + amount + ', paid with December as a separate payment, with its own tax.</div>';
+  } else if(st === "submitted"){
+    html = '<div class="alert info"><b>Sent to your line manager</b>Sent on ' + fmtDate(String(plan.submitted_at).slice(0,10)) + '. It cannot be changed unless it is sent back to you.</div>';
+  } else if(st === "manager_approved"){
+    html = '<div class="alert info"><b>Approved by ' + esc(plan.manager_name || "your line manager") + '</b>' +
+      (plan.manager_note ? "“" + esc(plan.manager_note) + "” " : "") + 'It is now with the CEO or the COO for the final approval.</div>';
+  } else if(st === "returned"){
+    html = '<div class="alert warn"><b>Sent back to you</b>' + (plan.returned_note ? "“" + esc(plan.returned_note) + "” " : "") +
+      (closed ? "The last day to send it again was " + tmLong(s.resubmit_until) + "." : "Make the changes below and send it again by " + tmLong(s.resubmit_until) + ".") + '</div>';
+  } else if(st === "approved"){
+    html = '<div class="alert ok"><b>Approved</b>Approved by ' + esc(plan.final_name || plan.manager_name || "the CEO or COO") + '. ' +
+      'Your 13th month salary' + amount + ' will be paid with December, as a separate payment. Keep this plan to hand: it is what January starts from.</div>';
+  } else if(st === "declined"){
+    html = '<div class="alert err"><b>Not approved</b>' + (plan.final_note ? "Reason: " + esc(plan.final_note) : "") + '</div>';
+  }
+  state.innerHTML = html;
+  form.classList.toggle("tm-ro", !editable);
+  form.querySelectorAll("input, textarea").forEach(el => el.disabled = !editable);
+  $("tm-send").classList.toggle("hidden", !editable);
+  $("tm-btn").classList.toggle("hidden", closed);
+  $("tm-btn").textContent = st === "returned" ? "Send it again" : t.has_manager ? "Send to my line manager" : "Send to the CEO and COO";
+  $("tm-msg").innerHTML = "";
+}
+
+async function tmSave(submit){
+  const q1 = {}; TM_MONTHS.forEach(m => q1[m] = (val("tm-" + m) || ""));
+  const acts = tmRows("acts"), goals = tmRows("goals");
+  if(submit){
+    const short = TM_MONTHS.find(m => q1[m].length < TM_MIN);
+    if(short){
+      const name = { jan:"January", feb:"February", mar:"March" }[short];
+      msg("tm-msg", "err", "Write more for " + name, "Each month of the workplan needs at least " + TM_MIN + " characters: the main activities, what they will produce, and for which project.");
+      $("tm-" + short).focus(); return;
+    }
+    if(!confirm("Send your plan now? Once sent, it can be changed only if it is sent back to you.")) return;
+  }
+  const id = submit ? "tm-btn" : "tm-save", label = $(id).textContent;
+  btn(id, true, submit ? "Sending" : "Saving");
+  const { error } = await db.rpc("save_thirteenth", { p_q1: q1, p_jan: acts, p_goals: goals, p_submit: submit });
+  btn(id, false, label);
+  if(error){ msg("tm-msg", "err", submit ? "Not sent yet" : "Not saved", error.message); return; }
+  toast(submit ? "Sent. Your line manager will see it in their approvals." : "Saved. You can come back to it any time.");
+  if(submit){ await loadThirteenth(); window.scrollTo(0,0); } else $("tm-msg").innerHTML = "";
+  tmHome().catch(() => {});
+}
+
+// what the approver reads
+function tmPlanHtml(t){
+  const q1 = t.q1_plan || {}, acts = t.january_actions || [], goals = t.goals || [];
+  const mo = { jan:"January 2027", feb:"February 2027", mar:"March 2027" };
+  return '<h3>Workplan: January to March 2027</h3>' +
+    TM_MONTHS.map(m => '<h4>' + mo[m] + '</h4><div class="txt">' + esc(q1[m] || "—") + '</div>').join("") +
+    '<h3 style="margin-top:22px">Action plan for January</h3>' +
+    '<table><tr><th>What</th><th>The result</th><th>Done by</th></tr>' +
+      acts.map(a => '<tr><td>' + esc(a.action || "") + '</td><td>' + esc(a.result || "") + '</td><td style="white-space:nowrap">' + (a.due ? fmtDate(a.due) : "") + '</td></tr>').join("") + '</table>' +
+    '<h3 style="margin-top:22px">Goals and targets</h3>' +
+    '<table><tr><th>Goal</th><th>How it is measured</th><th>Target</th></tr>' +
+      goals.map(g => '<tr><td>' + esc(g.goal || "") + '</td><td>' + esc(g.measure || "") + '</td><td>' + esc(g.target || "") + '</td></tr>').join("") + '</table>';
+}
+
+async function loadTmQueue(){
+  const wrap = $("ap-tm"); if(!wrap) return;
+  const { data, error } = await db.rpc("thirteenth_to_review");
+  if(error){ wrap.innerHTML = '<p style="color:var(--faint);font-size:13px">Not switched on yet.</p>'; return; }
+  if(!data || !data.length){ wrap.innerHTML = '<p style="color:var(--faint);font-size:13px">No 13th month plans waiting.</p>'; return; }
+  wrap.innerHTML = data.map(r => '<div class="qrow"><span class="dot todo"></span>' +
+    '<span class="t"><b>' + esc(r.staff) + '</b><span>' + (r.department ? esc(r.department) + " · " : "") +
+      "sent " + fmtDate(String(r.submitted_at).slice(0,10)) + " · " +
+      (r.stage === "manager" ? "awaiting you as line manager" : "approved by " + esc(r.manager_name || "their manager") + ", awaiting final approval") +
+    '</span></span><button onclick="openTmReview(' + r.id + ',\'' + r.stage + '\')">Review</button></div>').join("");
+}
+
+let TR_ID = null;
+async function openTmReview(id, stage){
+  TR_ID = id; go("tmreview");
+  set("tr-note", ""); $("tr-msg").innerHTML = "";
+  $("tr-body").innerHTML = '<p style="color:var(--faint);font-size:13px">Loading&hellip;</p>';
+  const { data, error } = await db.rpc("thirteenth_plan", { p_id: id });
+  if(error){ $("tr-body").innerHTML = '<div class="alert err"><b>Could not load</b>' + esc(error.message) + '</div>'; return; }
+  $("tr-name").textContent = data.staff_name;
+  $("tr-eyebrow").textContent = "13th month plan" + (data.department ? " · " + data.department : "");
+  $("tr-stage").textContent = stage === "manager"
+    ? "Sent on " + fmtDate(String(data.submitted_at).slice(0,10)) + ". You are their line manager: your approval passes it to the CEO or the COO."
+    : "Approved by " + (data.manager_name || "their line manager") + (data.manager_note ? ": “" + data.manager_note + "”" : "") + ". Yours is the final approval.";
+  $("tr-ok").textContent = stage === "manager" ? "Approve and pass up" : "Give final approval";
+  $("tr-body").innerHTML = tmPlanHtml(data);
+}
+async function tmDecide(action){
+  const note = (val("tr-note") || "");
+  if(action !== "approve" && !note){ msg("tr-msg", "err", "Add a note", action === "return" ? "Say what needs to improve. They will see your note." : "Say why. They will see your note."); $("tr-note").focus(); return; }
+  if(action === "decline" && !confirm("Decline this plan? They will not receive the 13th month salary.")) return;
+  const { data, error } = await db.rpc("decide_thirteenth", { p_id: TR_ID, p_action: action, p_note: note || null });
+  if(error){ msg("tr-msg", "err", "Not done", error.message); return; }
+  toast(data === "approved" ? "Approved. They qualify for the 13th month." : data === "manager_approved" ? "Approved and passed to the CEO or COO."
+      : data === "returned" ? "Sent back with your note." : "Declined. They have your reason.");
+  go("approvals"); loadWaiting();
+}
+window.tmAddRow = tmAddRow; window.tmDelRow = tmDelRow; window.tmCount = tmCount; window.tmSave = tmSave;
+window.openTmReview = openTmReview; window.tmDecide = tmDecide;
+
 // ---- payday takes the card over, once a month ----
 async function checkPayday(){
   const { data, error } = await db.from("my_payslip").select("*").limit(1);
@@ -3593,17 +3915,19 @@ async function loadWaiting(){
   // asking is safe and an empty answer simply hides the button. Gating
   // this on ROLES meant Gabriel and Onishola, who manage people but hold
   // no special role, never saw that anything was waiting on them.
-  const [pl, ts, lv, ot] = await Promise.all([
+  const [pl, ts, lv, ot, tm] = await Promise.all([
     db.from("plans_to_review").select("staff,submitted_at"),
     db.from("timesheets_to_review").select("staff,signed_at"),
     // Leave was never counted here at all, so a leave request on its own
     // could never make this button appear. It is why Felicia's maternity
     // request reached nobody.
     db.from("leave_to_approve").select("staff,created_at"),
-    db.rpc("overtime_to_approve")
+    db.rpc("overtime_to_approve"),
+    db.rpc("thirteenth_to_review")
   ]);
   const otN = Array.isArray(ot.data) ? ot.data.length : 0;
-  const n = (pl.data?.length || 0) + (ts.data?.length || 0) + (lv.data?.length || 0) + otN;
+  const tmN = Array.isArray(tm.data) ? tm.data.length : 0;
+  const n = (pl.data?.length || 0) + (ts.data?.length || 0) + (lv.data?.length || 0) + otN + tmN;
   const w = $("waiting");
   if(!n){ w.classList.add("hidden"); return; }
   w.classList.remove("hidden");
@@ -3612,7 +3936,8 @@ async function loadWaiting(){
   const all = [...(ts.data||[]).map(x => ({who:x.staff, at:x.signed_at, what:"timesheet"})),
                ...(pl.data||[]).map(x => ({who:x.staff, at:x.submitted_at, what:"plan"})),
                ...(lv.data||[]).map(x => ({who:x.staff, at:x.created_at, what:"leave request"})),
-               ...(otN ? ot.data : []).map(x => ({who:x.staff, at:x.created_at, what:"overtime request"}))]
+               ...(otN ? ot.data : []).map(x => ({who:x.staff, at:x.created_at, what:"overtime request"})),
+               ...(tmN ? tm.data : []).map(x => ({who:x.staff, at:x.submitted_at, what:"13th month plan"}))]
               .filter(x => x.at).sort((a,b) => new Date(a.at) - new Date(b.at));
   let tail = "";
   if(all.length){
@@ -3625,6 +3950,7 @@ async function loadWaiting(){
   if(pl.data?.length) bits.push(pl.data.length + " plan" + (pl.data.length>1?"s":""));
   if(lv.data?.length) bits.push(lv.data.length + " leave request" + (lv.data.length>1?"s":""));
   if(otN) bits.push(otN + " overtime request" + (otN>1?"s":""));
+  if(tmN) bits.push(tmN + " 13th month plan" + (tmN>1?"s":""));
 
   w.innerHTML = '<span class="n">' + n + '</span><span class="t"><b>Waiting on you</b><span>' +
     bits.join(" and ") + " from your team." + esc(tail) + '</span></span><span class="arr">\u2192</span>';
