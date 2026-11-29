@@ -3916,7 +3916,7 @@ async function pOvertime(id){
   if(error || !data){ box.innerHTML = ""; return; }
   const rows = data.filter(r => Number(r.hours_logged) > 0 || r.include === false);
   if(!rows.length){ box.innerHTML = ""; return; }
-  box.innerHTML = '<div class="otp"><h4>Overtime in pay</h4><div class="ps">Untick to leave a month’s overtime out of their pay. Pay is recalculated at once. Certified months cannot be changed.</div>' +
+  box.innerHTML = '<div class="otp"><h4>Overtime in pay</h4><div class="ps">Up to November 2026, overtime is left out unless you tick it in. From December, approved overtime is paid unless you untick it. Pay is recalculated at once. Paid months show what was paid and cannot be changed.</div>' +
     rows.map(r => {
       const locked = r.line_status === "certified" || r.line_status === "paid";
       const label = MONTHS[r.month - 1] + " " + r.year;
