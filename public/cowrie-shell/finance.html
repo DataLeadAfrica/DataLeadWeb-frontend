@@ -2630,7 +2630,8 @@ function svSlip(){
       (has("unpaid_days") ? row("Unpaid days", p.unpaid_days) : "") +
       row("Basic", svN(p.basic), "rule") + row("Housing", svN(p.housing)) + row("Transport", svN(p.transport)) +
       (has("other_allow") ? row("Other allowance", svN(p.other_allow)) : "") +
-      (has("extra_pay") ? row("Extra hours", svN(p.extra_pay)) : "") +
+      (has("unpaid_deduction") ? row("Less unpaid days (" + Number(p.unpaid_days) + ")", neg(p.unpaid_deduction)) : "") +
+      (has("extra_pay") ? row("Extra hours (" + (Number(p.overtime_hours||0) + Number(p.weekend_hours||0) + Number(p.holiday_hours||0)) + "h at " + svN(p.hourly_rate) + "/h)", svN(p.extra_pay)) : "") +
       row("<b>Gross salary</b>", "<b>" + svN(p.gross_salary) + "</b>", "total") +
       (p.paye_exempt ? row("PAYE", "Exempt", "rule") : row("PAYE", neg(p.paye), "rule")) +
       (has("pension_employee") ? row("Pension", neg(p.pension_employee)) : "") +

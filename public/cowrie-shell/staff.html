@@ -3238,6 +3238,7 @@ function loadPayslip(){
       row("Housing", N(p.housing)) +
       row("Transport", N(p.transport)) +
       (Number(p.other_allow) > 0 ? row("Other allowance", N(p.other_allow)) : "") +
+      (Number(p.unpaid_deduction) > 0 ? row("Less unpaid days (" + Number(p.unpaid_days) + ")", neg(p.unpaid_deduction)) : "") +
       (Number(p.extra_pay) > 0
         ? row("Extra hours (" + (Number(p.overtime_hours)+Number(p.weekend_hours)+Number(p.holiday_hours)) +
               "h at " + N(p.hourly_rate) + "/h)", N(p.extra_pay)) : "") +
