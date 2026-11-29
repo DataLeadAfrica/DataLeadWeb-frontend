@@ -189,6 +189,16 @@ textarea:focus{outline:2px solid var(--clr-orange);outline-offset:-1px;border-co
 /* a person's own requisition lines, and the receipt picker */
 .rqwrap{border-bottom:1px solid var(--line)}
 .rqwrap:last-child{border:none}
+/* ---------- queue rows (approvals, lists) ---------- */
+.qrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.qrow:last-child{border-bottom:none}
+.qrow .t{flex:1;min-width:0}
+.qrow .t > b{display:block;font-family:var(--display-md);font-weight:500;font-size:14px;line-height:1.35}
+.qrow .t > span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+.qrow .dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.qrow .dot.todo{background:var(--clr-orange)}
+.qrow > button,.qrow > span > button{font-size:12.5px;padding:6px 12px}
+@media (max-width:520px){ .qrow{flex-wrap:wrap} .qrow .t{flex-basis:calc(100% - 24px)} }
 .rqwrap .qrow{border-bottom:none}
 .rqd{padding:2px 0 14px}
 .rqd-note{color:var(--faint);font-size:12px;padding:7px 0;line-height:1.5}
