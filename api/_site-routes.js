@@ -62,6 +62,7 @@ export const PUBLIC_ROUTES = [
   "/training",
   "/privacy-policy",
   "/certifications",
+  "/16-days-of-activism",
   "/lms",
   "/lms/courses",
 ];

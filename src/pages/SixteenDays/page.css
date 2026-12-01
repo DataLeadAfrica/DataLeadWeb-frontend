@@ -1,0 +1,203 @@
+/* The 16 Days campaign page.
+   Built in the language of the campaign fliers: black fields with a faint
+   grid, the fliers' orange, statistics in the mint and peach of the slides.
+   The four women from the fliers appear once each, never twice. */
+
+.gbvp {
+  --ink: #09090b;
+  --orange: #d14601;
+  --site-orange: #f56e0f;
+  --mint: #b5ddd4;
+  --peach: #f9ddc8;
+  --sand: #f9a971;
+  --paper: #f6f6f7;
+  --rule: #e4e5e8;
+  --muted: #5b6170;
+}
+.gbvp > * { max-width: none; padding: 0; }
+.gbvp__in { max-width: 1100px; margin: 0 auto; padding-inline: 1.5rem; }
+.gbvp section { position: relative; overflow: hidden; }
+
+.gbvp h2 {
+  font-family: "ClashDisplay-Bold", sans-serif;
+  font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+  line-height: 1.06; letter-spacing: -0.015em; margin: 0;
+}
+.gbvp .eyebrow {
+  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.17em;
+  text-transform: uppercase; margin: 0 0 0.7rem;
+}
+.gbvp .note { font-size: 0.93rem; line-height: 1.62; margin: 0.9rem 0 0; max-width: 56ch; }
+.grid-tex {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 54px 54px;
+}
+/* The women stand at the edge of a section, never over its words.
+   Each photograph was cropped at the bottom of its flier, so without a fade
+   she ends on a hard horizontal line across her chest. The mask dissolves
+   the last fifth of her into the section instead. */
+.figure {
+  position: absolute; right: 0; bottom: 0;
+  height: 100%; width: auto; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, rgba(0, 0, 0, 0) 97%);
+  mask-image: linear-gradient(to bottom, #000 72%, rgba(0, 0, 0, 0) 97%);
+}
+.has-figure .gbvp__in { padding-right: 24rem; }
+
+/* ---------- hero ---------- */
+.gbvp__hero { background: var(--ink); color: #fff; }
+.gbvp__hero .gbvp__in { padding-block: 3.4rem; min-height: 360px; display: flex; flex-direction: column; justify-content: center; }
+.gbvp__hero .eyebrow { color: var(--sand); }
+.gbvp__hero h1 {
+  font-family: "ClashDisplay-Bold", sans-serif;
+  font-size: clamp(1.75rem, 4vw, 2.8rem);
+  line-height: 1.02; letter-spacing: -0.025em; margin: 0; max-width: 14ch;
+}
+.gbvp__hero .mark {
+  /* inline-block with a tightened line-height, or the background paints the
+     full em box and swallows the lines above and below. */
+  display: inline-block;
+  background: var(--orange);
+  padding: 0.1em 0.24em 0.16em;
+  line-height: 0.8;
+}
+.gbvp__hero .dates { margin: 1.1rem 0 0; font-size: 0.95rem; color: rgba(255,255,255,.75); letter-spacing: .04em; }
+.acts { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.5rem; }
+.acts a {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  text-decoration: none; font-weight: 600; font-size: 0.9rem;
+  padding: 0.68rem 1.1rem; border-radius: 6px;
+  background: var(--site-orange); color: #fff;
+}
+.gbvp__hero .theme { margin: 1.1rem 0 0; font-size: 0.86rem; line-height: 1.6; color: var(--mint); max-width: 44ch; }
+.hero__swoosh { position: absolute; left: -70px; bottom: -80px; width: 300px; opacity: .45; }
+
+/* ---------- the video, high up ---------- */
+.gbvp__video { background: #fff; }
+/* The video is shot vertically, so the frame is 9:16 and the write-up sits
+   beside it rather than above it. A portrait video in a 16:9 box would be
+   letterboxed down to a sliver with black bars either side.
+
+   Top aligned, not centred: the text block is a third the height of the
+   frame, so centring it left it floating halfway down with dead space
+   above. Now the eyebrow starts level with the top of the video. */
+.gbvp__video .gbvp__in {
+  padding-block: 3rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3rem; align-items: start;
+  /* Narrower than the other sections on purpose. At the full 1100px the
+     slack all collected inside the text column, leaving a hole between
+     the last word and the video. */
+  max-width: 1000px;
+}
+.gbvp__video .eyebrow { color: var(--orange); }
+.gbvp__video .note { color: var(--muted); max-width: none; }
+.videotext { padding-top: 0.15rem; }
+.videoaside {
+  margin-top: 1.9rem; padding-top: 1.6rem;
+  border-top: 3px solid var(--orange);
+}
+.videoaside h3 {
+  font-family: "ClashDisplay-Semibold", sans-serif;
+  font-size: 1rem; margin: 0 0 0.6rem; color: var(--ink);
+}
+.videoaside p { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
+.videoaside .forms + p { margin-top: 1rem; }
+/* A facade, not an iframe. YouTube's player is about a megabyte before
+   anybody presses play; this shows the poster and only loads the player
+   when it is clicked. */
+.videoframe {
+  position: relative; display: block; aspect-ratio: 9 / 16;
+  border: 0; padding: 0; cursor: pointer; appearance: none;
+  width: clamp(240px, 30vw, 340px);
+  background: var(--ink); border-radius: 16px; overflow: hidden;
+  text-decoration: none;
+}
+.videoframe__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.videoframe::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(0,0,0,.1), rgba(0,0,0,.45));
+}
+.videoframe__play {
+  position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 64px; height: 64px; border-radius: 50%; background: var(--site-orange);
+  display: grid; place-items: center;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .5);
+  transition: transform .18s, background .18s;
+}
+.videoframe:hover .videoframe__play { transform: translate(-50%, -50%) scale(1.07); background: #ff8225; }
+.videoframe:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+.videoframe__play svg { width: 23px; height: 23px; fill: #fff; margin-left: 3px; }
+
+.forms { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.1rem; }
+.forms span {
+  background: rgba(209, 70, 1, 0.09); color: var(--orange);
+  border-radius: 999px;
+  padding: 0.38rem 0.8rem; font-size: 0.78rem; font-weight: 600;
+}
+
+/* ---------- the scale ---------- */
+.gbvp__scale { background: var(--ink); color: #fff; }
+.gbvp__scale .gbvp__in { padding-block: 3rem; }
+.gbvp__scale .eyebrow { color: var(--sand); }
+.cards { display: grid; gap: 0.8rem; margin-top: 1.5rem; grid-template-columns: repeat(3, 1fr); }
+.card {
+  background: var(--mint); color: var(--ink); border-radius: 13px;
+  padding: 1.15rem 1.05rem; display: flex; flex-direction: column; gap: 0.35rem;
+}
+.card:nth-child(2n) { background: var(--peach); }
+.card.card--loud {
+  /* The doubled class outranks :nth-child above. The campaign orange, not the
+     site's #f56e0f: white on that is 2.95:1 and fails. On this it is 4.58:1. */
+  background: var(--orange);
+  color: #fff;
+}
+.card__fig { font-family: "ClashDisplay-Bold", sans-serif; font-size: clamp(1.5rem, 2.9vw, 2rem); line-height: .95; }
+.card__say { font-size: 0.8rem; line-height: 1.48; }
+.source { margin: 1.1rem 0 0; font-size: 0.75rem; line-height: 1.6; color: rgba(255,255,255,.58); max-width: 80ch; }
+
+/* ---------- what to do ---------- */
+.gbvp__effects { background: var(--paper); color: var(--ink); }
+.gbvp__effects .gbvp__in { padding-block: 3rem; }
+.gbvp__effects .eyebrow { color: var(--orange); }
+.gbvp__effects .note { color: var(--muted); }
+.effects { display: grid; grid-template-columns: 1fr; gap: 0.6rem; margin-top: 1.4rem; max-width: 46ch; }
+.effects li {
+  display: grid; grid-template-columns: auto 1fr; gap: 0.8rem;
+  font-size: 0.88rem; line-height: 1.5; list-style: none;
+}
+.effects li::before { content: ""; width: 10px; height: 10px; background: var(--site-orange); border-radius: 2px; margin-top: 0.42rem; }
+.effects { padding: 0; margin-left: 0; }
+
+.gbvp__do { background: var(--paper); color: var(--ink); }
+.gbvp__do .gbvp__in { padding-block: 4rem; }
+.gbvp__do .eyebrow { color: var(--orange); }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 2rem; }
+.step { background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 1.6rem 1.4rem; }
+.step h3 { font-family: "ClashDisplay-Semibold", sans-serif; font-size: 1.02rem; margin: 0 0 0.9rem; }
+.step ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.step li { display: grid; grid-template-columns: auto 1fr; gap: 0.7rem; font-size: 0.88rem; line-height: 1.55; color: #33363f; }
+.step li::before { content: ""; width: 9px; height: 9px; background: var(--site-orange); border-radius: 2px; margin-top: 0.42rem; }
+
+@media (max-width: 1000px) {
+  .has-figure .gbvp__in { padding-right: 17rem; }
+  .cards { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 880px) {
+  .gbvp__video .gbvp__in { grid-template-columns: 1fr; gap: 1.8rem; justify-items: start; }
+}
+@media (max-width: 820px) {
+  .figure { display: none; }          /* she would sit on the words */
+  .has-figure .gbvp__in { padding-right: 1.5rem; }
+  .steps, .effects { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .cards { grid-template-columns: 1fr; }
+  .gbvp__in { padding-block: 3rem !important; }
+}
+
+/* The mounted player takes the facade's place and its shape. */
+.videoframe--live { border: 0; display: block; }
+.videoframe--live::after { display: none; }

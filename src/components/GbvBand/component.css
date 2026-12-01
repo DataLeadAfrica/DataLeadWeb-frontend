@@ -1,0 +1,172 @@
+/* The 16 Days of Activism band.
+   The look follows the campaign fliers rather than the site: black with
+   a faint grid, the campaign orange as a panel and an accent, and the
+   statistics spoken as one sentence with the number carrying the weight. */
+
+.gbvband {
+  --gbv-bar-h: 84px;    /* the black bar */
+  --gbv-fig-h: 140px;   /* the cut-out; she overhangs the bar by the difference */
+  --gbv-fig-w: calc(var(--gbv-fig-h) * 0.735);  /* she is 338 x 460 */
+  --gbv-slide-h: 3.5rem;
+
+  --gbv-ink: #09090b;
+  --gbv-panel: #d14601;   /* the fliers' orange. NOT the site's #f56e0f: the
+                             panel carries WHITE type, and white on #f56e0f is
+                             2.95:1, which fails AA. On this it is 4.58:1. */
+  --gbv-orange: #f56e0f;  /* the site's orange, for the button */
+  --gbv-mint: #b5ddd4;
+  --gbv-peach: #f9ddc8;
+  --gbv-sand: #f9a971;
+
+  position: relative;
+  /* Her head sticks out of the top, so the band reserves that space.
+     Without it she would collide with .header, which is fixed and opaque. */
+  padding-top: max(0px, calc(var(--gbv-fig-h) - var(--gbv-bar-h)));
+}
+/* .landing > * sets padding: 4rem on every direct child of the homepage.
+   The doubled class beats that without reaching into its stylesheet. */
+.gbvband.gbvband { padding-inline: 0; padding-bottom: 0; max-width: none; }
+
+.gbvband__bar {
+  position: relative;
+  height: var(--gbv-bar-h);
+  background: var(--gbv-ink);
+  overflow: visible;        /* nothing here may clip the cut-out */
+}
+
+/* The grid and the swoosh are clipped to the bar. She is not. */
+.gbvband__deco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.gbvband__deco::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+.gbvband__swoosh { position: absolute; right: -24px; bottom: -34px; width: 200px; opacity: 0.45; }
+.gbvband__edge {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: 5px;
+  background: var(--gbv-panel);
+}
+
+.gbvband__link {
+  position: relative; z-index: 2;
+  height: 100%;
+  display: flex; align-items: center; gap: 1.4rem;
+  max-width: 1200px; margin: 0 auto;
+  padding: 0 1.5rem;
+  /* Keep every word clear of her: she stands in the right-hand gutter. */
+  padding-right: calc(var(--gbv-fig-w) + 2.75rem);
+  text-decoration: none;
+  color: #fff;
+}
+.gbvband__link:focus-visible { outline: 3px solid var(--gbv-sand); outline-offset: -6px; }
+
+/* The campaign's name on its own solid panel, bleeding to the left edge
+   of the window. It separates the fixed part from the part that changes,
+   and it keeps the dates off the grid, which they were fighting. */
+.gbvband__mark {
+  flex: none;
+  align-self: stretch;
+  display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  background: var(--gbv-panel);
+  color: #fff;
+  padding-right: 1.3rem;
+  margin-left: calc(-1 * max(1.5rem, calc(50vw - 600px + 1.5rem)));
+  padding-left: max(1.5rem, calc(50vw - 600px + 1.5rem));
+}
+.gbvband__mark b { font-family: "ClashDisplay-Bold", sans-serif; font-size: 1.02rem; line-height: 1; }
+/* Full strength, no opacity: at 4.58:1 this has nothing to give away. */
+.gbvband__mark i { font-style: normal; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; }
+
+/* The part that swipes. One line tall, the rest clipped. */
+.gbvband__rota { flex: 1 1 auto; min-width: 0; height: var(--gbv-slide-h); overflow: hidden; }
+.gbvband__track {
+  display: block;
+  transform: translateY(calc(var(--i, 0) * var(--gbv-slide-h) * -1));
+  transition: transform 0.6s cubic-bezier(0.62, 0.02, 0.2, 1);
+}
+.gbvband__track.jump { transition: none; }
+/* overflow:hidden is load-bearing. The clamped sentence below can render
+   a fraction taller than the slide when the big number sits on the first
+   line, and without this it bleeds into the neighbouring slide, which the
+   window then shows as two lines at once mid-swipe. */
+.gbvband__slide {
+  display: flex; align-items: center;
+  height: var(--gbv-slide-h);
+  overflow: hidden;
+}
+
+/* One sentence, not a label beside a figure. The number is larger and in
+   colour but sits on the same baseline and in the same flow, so it reads
+   as the opening words of the line. Sized in em so it tracks the sentence
+   at every breakpoint instead of needing its own overrides. */
+.gbvband__say {
+  font-size: 0.92rem; line-height: 1.35;
+  color: rgba(255, 255, 255, 0.97);
+  max-height: 100%;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.gbvband__stat {
+  font-family: "ClashDisplay-Bold", sans-serif;
+  font-size: 1.4em; line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--gbv-mint);
+}
+.gbvband__slide:nth-child(2n) .gbvband__stat { color: var(--gbv-peach); }
+.gbvband__slide--last .gbvband__stat { color: var(--gbv-sand); }
+
+.gbvband__go {
+  flex: none;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: var(--gbv-orange); color: #fff;
+  font-weight: 600; font-size: 0.84rem;
+  padding: 0.62rem 1.05rem;
+  border-radius: var(--radius-1, 4px);
+  white-space: nowrap;
+  transition: background 0.16s, box-shadow 0.16s;
+}
+.gbvband__link:hover .gbvband__go { background: #ff8225; box-shadow: 0 6px 20px rgba(245, 110, 15, 0.42); }
+.gbvband__go svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; transition: transform 0.2s; }
+.gbvband__link:hover .gbvband__go svg { transform: translateX(3px); }
+
+/* She stands still while the words move, and breaks the top edge. */
+.gbvband__figure {
+  position: absolute; z-index: 1;
+  right: max(1.5rem, calc(50vw - 600px + 1.5rem));
+  bottom: 0;
+  height: var(--gbv-fig-h);
+  width: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
+}
+
+@media (max-width: 1100px) {
+  .gbvband__figure { right: 1rem; }
+}
+@media (max-width: 980px) {
+  .gbvband { --gbv-fig-h: 118px; --gbv-bar-h: 78px; }
+  .gbvband__say { font-size: 0.85rem; }
+  .gbvband__link { gap: 1rem; }
+}
+@media (max-width: 820px) {
+  .gbvband__swoosh { display: none; }
+  .gbvband__mark b { font-size: 0.9rem; }
+}
+@media (max-width: 680px) {
+  /* No overhang, so no reserved space: the band is just the bar. */
+  .gbvband { --gbv-bar-h: 64px; --gbv-fig-h: 64px; --gbv-slide-h: 2.7rem; }
+  .gbvband__figure { display: none; }  /* no room; she would sit on the words */
+  .gbvband__link { gap: 0.8rem; padding: 0 1rem; }
+  .gbvband__mark { padding-right: 0.8rem; margin-left: -1rem; padding-left: 1rem; }
+  .gbvband__mark b { font-size: 0.8rem; }
+  .gbvband__mark i { display: none; }
+  .gbvband__say { font-size: 0.78rem; }
+  .gbvband__go { padding: 0.5rem 0.66rem; font-size: 0.76rem; }
+  .gbvband__go span { display: none; }  /* arrow only */
+}
+@media (prefers-reduced-motion: reduce) {
+  .gbvband__track { transition: none; }
+}

@@ -10,6 +10,7 @@ import svcTraining from "./assets/svc-training.jpg";
 
 import { routes } from "../routes";
 import CallToAction from "../../components/CallToAction/component";
+import GbvBand from "../../components/GbvBand/component";
 import Seo from "../../components/Seo/component";
 
 const SERVICES = [
@@ -98,6 +99,7 @@ function Index() {
         description="Data-Lead Africa turns data into decisions. We deliver monitoring & evaluation, research, data analytics and strategic consulting, plus practitioner-led training, across 12 African countries. 100+ projects, 52+ partners."
         jsonLd={jsonLd}
       />
+      <GbvBand />
       <div className="landing__hero">
         <div className="hero__text">
           <h1>Empowering Africa's Next Generation of Data Leaders</h1>
