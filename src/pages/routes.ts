@@ -80,6 +80,7 @@ export const routes = {
   // robots.txt) and carries noindex.
   staffProposals: "/staff/proposals",
   certifications: "/certifications",
+  sixteenDays: "/16-days-of-activism",
   // Self-service certificate for the MoBEP Power BI training (Oct 2026).
   // Reached by QR code only: not linked from the site, carries noindex.
   mobepCertificate: "/mobep",
