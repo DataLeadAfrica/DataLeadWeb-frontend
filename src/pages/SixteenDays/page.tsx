@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import Seo from "../../components/Seo/component";
 import "./page.css";
 
@@ -47,15 +45,7 @@ const EFFECTS = [
   "Poverty, social exclusion and family instability.",
 ];
 
-const VIDEO_ID = "E5tIkqH1W5g";
-
 export default function SixteenDays() {
-  // A facade, not an iframe. YouTube's player is close to a megabyte before
-  // anyone presses play, on a page plenty of people will open on mobile
-  // data. The poster shows first and the player is only mounted on click,
-  // in the same frame, so the visitor never leaves the site.
-  const [playing, setPlaying] = useState(false);
-
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
@@ -95,9 +85,6 @@ export default function SixteenDays() {
               This year&rsquo;s theme is Unite to End Violence Against Women and
               Girls: Ensure Justice, Protect Survivors and End Impunity.
             </p>
-            <div className="acts">
-              <a href="#video">Watch the video</a>
-            </div>
           </div>
           <img className="figure" src="/assets/16-days/a_wrists.webp" alt="" aria-hidden="true" />
         </section>
@@ -130,34 +117,20 @@ export default function SixteenDays() {
               </div>
             </div>
 
-            {playing ? (
-              <iframe
-                className="videoframe videoframe--live"
-                src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0`}
-                title="16 Days of Activism: women speaking against gender-based violence"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <button
-                className="videoframe"
-                type="button"
-                onClick={() => setPlaying(true)}
-                aria-label="Play the video"
-              >
-                <img
-                  className="videoframe__poster"
-                  src={`https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg`}
-                  alt=""
-                  loading="lazy"
-                />
-                <span className="videoframe__play" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </span>
-              </button>
-            )}
+            {/* Served from our own origin, so no third-party player, no
+                tracking script and nothing that can break when somebody
+                else changes their API. preload="metadata" fetches only the
+                header, so the 14 MB file is not downloaded until somebody
+                presses play. */}
+            <video
+              className="videoframe"
+              controls
+              playsInline
+              preload="metadata"
+              poster="/assets/16-days/video-poster.jpg"
+            >
+              <source src="/assets/16-days/16-days.mp4" type="video/mp4" />
+            </video>
           </div>
         </section>
 

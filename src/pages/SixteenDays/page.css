@@ -64,13 +64,6 @@
   line-height: 0.8;
 }
 .gbvp__hero .dates { margin: 1.1rem 0 0; font-size: 0.95rem; color: rgba(255,255,255,.75); letter-spacing: .04em; }
-.acts { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.5rem; }
-.acts a {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  text-decoration: none; font-weight: 600; font-size: 0.9rem;
-  padding: 0.68rem 1.1rem; border-radius: 6px;
-  background: var(--site-orange); color: #fff;
-}
 .gbvp__hero .theme { margin: 1.1rem 0 0; font-size: 0.86rem; line-height: 1.6; color: var(--mint); max-width: 44ch; }
 .hero__swoosh { position: absolute; left: -70px; bottom: -80px; width: 300px; opacity: .45; }
 
@@ -110,12 +103,21 @@
    when it is clicked. */
 .videoframe {
   position: relative; display: block; aspect-ratio: 9 / 16;
-  border: 0; padding: 0; cursor: pointer; appearance: none;
-  width: clamp(240px, 30vw, 340px);
+  border: 0; padding: 0; appearance: none;
+  /* Width only. Setting a max-height as well gave the box two definite
+     dimensions, so it stopped being 9:16 and the video sat letterboxed
+     inside it. One dimension, and aspect-ratio derives the other. */
+  width: 260px;
+  height: auto;
+  max-width: 100%;
   background: var(--ink); border-radius: 16px; overflow: hidden;
   text-decoration: none;
 }
 .videoframe__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* A self-hosted file needs no facade: preload="metadata" fetches only the
+   header, so nothing downloads until somebody presses play. */
+video.videoframe { object-fit: cover; background: var(--ink); }
+video.videoframe::after { display: none; }
 .videoframe::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(to bottom, rgba(0,0,0,.1), rgba(0,0,0,.45));
@@ -187,6 +189,7 @@
 }
 @media (max-width: 880px) {
   .gbvp__video .gbvp__in { grid-template-columns: 1fr; gap: 1.8rem; justify-items: start; }
+  .videoframe { height: auto; width: min(100%, 320px); }
 }
 @media (max-width: 820px) {
   .figure { display: none; }          /* she would sit on the words */
@@ -201,3 +204,4 @@
 /* The mounted player takes the facade's place and its shape. */
 .videoframe--live { border: 0; display: block; }
 .videoframe--live::after { display: none; }
+
