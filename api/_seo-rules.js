@@ -82,7 +82,7 @@ export const SITE_ORIGIN = "https://dataleadafrica.com";
 // IT IS NOT AN ENVIRONMENT VARIABLE on purpose. This site has none,
 // previews would need it set separately, and a switch you cannot see
 // in the diff of a pull request is a switch nobody reviews.
-export const ACADEMY_PUBLIC = false;
+export const ACADEMY_PUBLIC = true;
 
 /** The one sentence shown while ACADEMY_PUBLIC is false. */
 export const PREVIEW_NOTICE = "Preview. The Academy is not open to the public yet.";

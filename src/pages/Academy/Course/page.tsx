@@ -264,13 +264,6 @@ export default function AcademyCourse() {
 
       <div className="acad-course">
         <div className="acad-course__main">
-          <p className="acad-course__chips">
-            {course.tool ? <span className="acad-chip">{course.tool}</span> : null}
-            {course.level ? <span className="acad-chip">{course.level}</span> : null}
-            {course.area ? <span className="acad-chip">{course.area}</span> : null}
-            <span className="acad-chip">Certificate</span>
-          </p>
-
           <h1 className="acad-h1 acad-course__h1">{course.title}</h1>
           <p className="acad-lead">{course.summary}</p>
 
@@ -284,8 +277,8 @@ export default function AcademyCourse() {
               <small>Of video</small>
             </div>
             <div>
-              <b>{course.quiz_count}</b>
-              <small>Module {course.quiz_count === 1 ? "quiz" : "quizzes"}</small>
+              <b>{course.quiz_count > 0 ? "Yes" : "No"}</b>
+              <small>Course exam</small>
             </div>
             <div>
               <b>Yes</b>
@@ -298,7 +291,7 @@ export default function AcademyCourse() {
           {course.outcomes && course.outcomes.length > 0 ? (
             <section className="acad-band">
               <p className="acad-band__eyebrow">What you will be able to do</p>
-              <h2 className="acad-h2">By the last lesson</h2>
+              <h2 className="acad-h2">At the end of this course</h2>
               <ol className="acad-outcomes">
                 {course.outcomes.map((o, i) => (
                   <li key={i}>
@@ -345,7 +338,7 @@ export default function AcademyCourse() {
               <p className="acad-course__totals">
                 {course.module_count} modules{" · "}
                 {course.lesson_count} lessons
-                {course.quiz_count > 0 ? ` · ${course.quiz_count} quizzes` : ""}
+                {course.quiz_count > 0 ? " · exam" : ""}
               </p>
             </div>
             <Curriculum modules={course.modules} />
@@ -357,9 +350,9 @@ export default function AcademyCourse() {
                 <p className="acad-band__eyebrow">Your certificate</p>
                 <h2 className="acad-h2">Proof you can share</h2>
                 <p className="acad-lead acad-certband__lead">
-                  Pass every module quiz and your certificate is issued
-                  automatically, with a number anyone can look up on our verify
-                  page.
+                  Finish every lesson, pass the course exam, and your
+                  certificate is issued automatically, with a number anyone can
+                  look up on our verify page.
                 </p>
               </div>
               <span className="acad-certband__seal" aria-hidden="true">
