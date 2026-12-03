@@ -31,67 +31,168 @@
   font-size: 13px;
 }
 
-/* ---------------------------------------------------------- toolbar */
+/* ------------------------------------------------------- the rail */
 
-.acad-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 26px 0 22px;
-  padding: 12px;
-  border: 1px solid var(--acad-line);
-  border-radius: var(--acad-r-l);
-  background: var(--acad-surface);
+/* THE CATALOGUE IS A RAIL AND A LIST. The questions people arrive with
+   (what area, which tool, how hard, how much, how long) each get a line
+   of their own with a count beside it, rather than a row of pills along
+   the top that wraps into a wall by the third question. */
+
+.acad-cat {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: 26px;
+}
+@media (max-width: 860px) {
+  .acad-cat {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
 }
 
-.acad-toolbar__search {
-  flex: 1 1 240px;
+.acad-filters {
+  position: sticky;
+  top: 24px;
+  min-width: 0;
 }
-.acad-toolbar__search input {
+@media (max-width: 860px) {
+  .acad-filters {
+    position: static;
+  }
+}
+
+/* The fold away button is for phones only: on a wide screen the rail is
+   simply there. */
+.acad-filters__toggle {
+  display: none;
   width: 100%;
-  height: 44px;
+  padding: 11px 14px;
+  border: 1px solid var(--acad-line-strong);
+  border-radius: var(--acad-r-s);
+  background: var(--acad-surface);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+@media (max-width: 860px) {
+  .acad-filters__toggle {
+    display: block;
+  }
+}
+
+.acad-filters__body {
+  display: grid;
+  gap: 18px;
+}
+@media (max-width: 860px) {
+  .acad-filters__body {
+    display: none;
+    margin-top: 10px;
+  }
+  .acad-filters__body.is-open {
+    display: grid;
+  }
+}
+
+.acad-filters__search input {
+  width: 100%;
+  height: 42px;
   padding: 0 16px;
   border: 1px solid var(--acad-line-strong);
   border-radius: 999px;
   background: var(--acad-surface-2);
+  font: inherit;
+  font-size: 13.5px;
   outline: none;
 }
-.acad-toolbar__search input:focus {
+.acad-filters__search input:focus {
   border-color: var(--acad-signal);
   box-shadow: 0 0 0 4px var(--acad-glow);
 }
 
-.acad-toolbar__areas {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+.acad-filters__group {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.acad-toolbar__area {
-  padding: 9px 15px 9px 12px;
-  border: 1px solid var(--acad-line-strong);
-  border-radius: 999px;
-  background: var(--acad-surface);
-  font-size: 13px;
+.acad-filters__group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font: 500 11px/1 var(--acad-f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--acad-muted);
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-}
-.acad-toolbar__area.is-on {
-  border-color: var(--acad-signal);
-  color: var(--acad-signal-text);
-  background: var(--acad-signal-wash);
-  font-weight: 500;
 }
 
-.acad-toolbar__sort select {
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--acad-line-strong);
+.acad-filters__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
   border-radius: var(--acad-r-s);
-  background: var(--acad-surface);
   font-size: 13.5px;
+  color: var(--acad-text);
   cursor: pointer;
+}
+.acad-filters__row:hover {
+  background: var(--acad-surface-2);
+}
+.acad-filters__row.is-on {
+  background: var(--acad-signal-wash);
+  color: var(--acad-signal-text);
+  font-weight: 500;
+}
+.acad-filters__row input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--acad-signal);
+  cursor: pointer;
+}
+.acad-filters__row:focus-within {
+  outline: 2px solid var(--acad-signal);
+  outline-offset: 2px;
+}
+.acad-filters__ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+}
+.acad-filters__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.acad-filters__n {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--acad-faint);
+}
+.acad-filters__row.is-on .acad-filters__n {
+  color: inherit;
+}
+
+.acad-filters__clear {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Inside the list column there is less room than the page, so the cards
+   flow rather than sitting in a fixed three. */
+.acad-cat__list .acad-grid3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  margin-top: 0;
 }
 
 /* Read out, not drawn: the box and the list say what they are on
