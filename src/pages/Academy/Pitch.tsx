@@ -40,7 +40,7 @@ export default function Pitch({ headline, lead, showPath = true }: Props) {
       <p className="acad-lead">{lead}</p>
 
       {showPath ? (
-        <ul className="acad-path">
+        <ul className="acad-steps">
           <li>
             <PlayIcon />
             <span>
