@@ -11,9 +11,11 @@ import type { LessonChapter } from "../../../../lib/learn";
 // wrong, and the one that is wrong is always the one on the website.
 //
 // A CHAPTER CAN BE JUMPED TO ONCE IT HAS BEEN REACHED, and not before.
-// The rest say "After you reach it" rather than being hidden, because
-// the list is also a table of contents: knowing that "Missing value
-// codes" is coming is useful even while it is shut.
+// The rest stay in the list rather than being hidden, because the list
+// is also a table of contents: knowing that "Missing value codes" is
+// coming is useful even while it is shut. They are greyed and cannot be
+// pressed, and the aria-label says why, so the row needs no label of
+// its own beside it.
 //
 // The rule is worked out by jumpable() in chapters.js, from the furthest
 // point the SERVER has recorded, not from where the player happens to
@@ -80,7 +82,6 @@ export default function Chapters({
               >
                 <b className="acad-mono">{clock(c.start_seconds)}</b>
                 <span>{c.title}</span>
-                <small>{now ? "Watching" : can ? "Watched" : "After you reach it"}</small>
               </button>
             </li>
           );
