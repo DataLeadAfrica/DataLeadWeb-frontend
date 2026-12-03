@@ -40,7 +40,7 @@
 
 .acad-chapters__row button {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-columns: 60px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
   width: 100%;
@@ -86,13 +86,6 @@
   line-height: 1.35;
 }
 
-.acad-chapters__row small {
-  font-family: var(--acad-f-mono);
-  font-size: 10.5px;
-  color: var(--acad-faint);
-  white-space: nowrap;
-}
-
 /* The one being watched. A left edge rather than a background, so it
    reads as a position in a list and not as a selection. */
 .acad-chapters__row.is-now button {
@@ -100,19 +93,11 @@
   box-shadow: inset 3px 0 0 var(--acad-signal);
 }
 
-.acad-chapters__row.is-now small {
-  color: var(--acad-signal-deep);
-}
-
 @media (max-width: 560px) {
   .acad-chapters__row button {
     grid-template-columns: 52px minmax(0, 1fr);
     gap: 10px;
     padding: 12px 14px;
-  }
-  /* The state drops under the title rather than squeezing it. */
-  .acad-chapters__row small {
-    grid-column: 2;
   }
 }
 

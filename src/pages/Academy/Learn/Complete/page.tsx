@@ -9,7 +9,7 @@ import AcadStage from "../../ui/AcadStage";
 import EmptyState from "../../ui/EmptyState";
 import CourseCover from "../../ui/CourseCover";
 import Confetti from "../../ui/Confetti";
-import { ArrowIcon, TickIcon, WarnIcon } from "../../ui/Icons";
+import { ArrowIcon, BackIcon, TickIcon, WarnIcon } from "../../ui/Icons";
 import { routes } from "../../../routes";
 import { SITE_ORIGIN } from "../../../../lib/site";
 import {
@@ -170,8 +170,8 @@ export default function AcademyComplete() {
             className="acad-btn acad-btn--auto"
             to={routes.academyLearn.replace(":slug", encodeURIComponent(slug))}
           >
+            <BackIcon />
             Back to the course
-            <ArrowIcon />
           </Link>
         </p>
       </AcadStage>

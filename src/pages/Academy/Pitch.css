@@ -2,7 +2,7 @@
   min-width: 0;
 }
 
-.acad-path {
+.acad-steps {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -10,7 +10,7 @@
   margin: 22px 0 0;
   padding: 0;
 }
-.acad-path li {
+.acad-steps li {
   flex: 1 1 150px;
   display: flex;
   align-items: flex-start;
@@ -21,13 +21,13 @@
   color: var(--acad-muted);
   font-size: 13px;
 }
-.acad-path li b {
+.acad-steps li b {
   display: block;
   color: var(--acad-text);
   font-weight: 500;
   font-size: 14px;
 }
-.acad-path svg {
+.acad-steps svg {
   flex: none;
   width: 22px;
   height: 22px;
@@ -38,8 +38,12 @@
 
 /* Below the split, the three steps go. The headline and the line under it
    carry the page, and the form is the next thing on screen. */
+/* The name is .acad-steps, not .acad-path: the landing page already uses
+   .acad-path for a learning path CARD, and every stylesheet ends up in
+   one bundle, so the card's border, padding and background were landing
+   on these three steps and pushing their words past the edge. */
 @media (max-width: 920px) {
-  .acad-path {
+  .acad-steps {
     display: none;
   }
 }

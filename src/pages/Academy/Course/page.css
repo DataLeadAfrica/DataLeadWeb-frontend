@@ -23,13 +23,6 @@
   top: 24px;
 }
 
-.acad-course__chips {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 0 0 16px;
-}
-
 .acad-course__h1 {
   margin: 0 0 14px;
 }

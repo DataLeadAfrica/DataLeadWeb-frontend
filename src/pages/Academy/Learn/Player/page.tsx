@@ -12,7 +12,7 @@ import Chapters from "./Chapters";
 import Controls from "./Controls";
 import WatchTape from "../../ui/WatchTape";
 import LessonCheck from "../Check/LessonCheck";
-import { ArrowIcon, InfoIcon, LockIcon, TickIcon, WarnIcon } from "../../ui/Icons";
+import { ArrowIcon, BackIcon, InfoIcon, LockIcon, TickIcon, WarnIcon } from "../../ui/Icons";
 import { routes } from "../../../routes";
 import {
   clock,
@@ -629,8 +629,8 @@ export default function AcademyLesson() {
             className="acad-btn acad-btn--auto"
             to={routes.academyLearn.replace(":slug", encodeURIComponent(slug))}
           >
+            <BackIcon />
             Back to the course
-            <ArrowIcon />
           </Link>
         </p>
       </AcadStage>
@@ -871,7 +871,10 @@ export default function AcademyLesson() {
               was for. The cap on a first watch is unchanged: the bar is
               handed a list of speeds that is already capped. */}
           {problem || !open ? null : (
-            <p className="acad-note">Any speed, now you have watched it through.</p>
+            <p className="acad-note">
+              You have watched this one through, so you can skip about and change
+              the speed freely.
+            </p>
           )}
 
           {/* ----------------------------------------------- the chapters */}

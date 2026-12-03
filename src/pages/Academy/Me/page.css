@@ -205,7 +205,7 @@
   gap: 8px;
 }
 
-.acad-course,
+.acad-mine,
 .acad-cert {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) auto;
@@ -219,31 +219,31 @@
   text-decoration: none;
   transition: border-color 0.15s ease;
 }
-.acad-course:hover,
+.acad-mine:hover,
 .acad-cert:hover {
   border-color: var(--acad-line-strong);
 }
-.acad-course:focus-visible,
+.acad-mine:focus-visible,
 .acad-cert:focus-visible {
   outline: 2px solid var(--acad-signal);
   outline-offset: 1px;
 }
 
-/* The square cover on one of your courses. .acad-course__glyph, the two
+/* The square cover on one of your courses. .acad-mine__glyph, the two
    letter square that used to be here, is gone: the cover carries the
    letters itself now. See CourseCover.css. */
 /* Fills the grid's first column, whatever width that column is, rather
    than setting its own: .acad-cert shares that column and still uses a
    two letter square. */
-.acad-course .acad-cover {
+.acad-mine .acad-cover {
   width: 100%;
 }
 
-.acad-course__mid,
+.acad-mine__mid,
 .acad-cert__mid {
   min-width: 0;
 }
-.acad-course__mid b,
+.acad-mine__mid b,
 .acad-cert__mid b {
   display: block;
   font-weight: 500;
@@ -252,7 +252,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.acad-course__mid small,
+.acad-mine__mid small,
 .acad-cert__mid small {
   display: block;
   margin-top: 2px;
@@ -263,7 +263,7 @@
   white-space: nowrap;
 }
 
-.acad-course__bar {
+.acad-mine__bar {
   display: block;
   height: 5px;
   margin-top: 8px;
@@ -271,36 +271,36 @@
   background: var(--acad-surface-3);
   overflow: hidden;
 }
-.acad-course__bar i {
+.acad-mine__bar i {
   display: block;
   height: 100%;
   background: var(--acad-signal);
 }
-.acad-course__bar i.is-done {
+.acad-mine__bar i.is-done {
   background: var(--acad-ok);
 }
 
-.acad-course__state {
+.acad-mine__state {
   font: 500 10.5px/1 var(--acad-f-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--acad-faint);
   white-space: nowrap;
 }
-.acad-course__state--live {
+.acad-mine__state--live {
   color: var(--acad-signal-deep);
 }
-.acad-course__state--won {
+.acad-mine__state--won {
   color: var(--acad-ok);
 }
 
 @media (max-width: 420px) {
   /* The state word has nowhere to go at this width, so the row becomes
      two columns and it drops under the title. */
-  .acad-course {
+  .acad-mine {
     grid-template-columns: 38px minmax(0, 1fr);
   }
-  .acad-course__state {
+  .acad-mine__state {
     grid-column: 2;
   }
 }
@@ -329,7 +329,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .acad-course,
+  .acad-mine,
   .acad-cert {
     transition: none;
   }

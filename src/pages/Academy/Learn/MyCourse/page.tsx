@@ -200,8 +200,9 @@ export default function AcademyMyCourse({ slug: given }: Props) {
                 className="acad-btn acad-btn--auto"
                 to={lessonPath(course.slug, course.resume_lesson_id)}
               >
-                {course.lessons_done === 0 ? "Start the course" : "Carry on"}
-                {course.resume_second ? ` at ${clock(course.resume_second)}` : ""}
+                {course.lessons_done === 0 && !course.resume_second
+                  ? "Start the course"
+                  : "Resume the course"}
                 <ArrowIcon />
               </Link>
               <small className="acad-ctop__next">

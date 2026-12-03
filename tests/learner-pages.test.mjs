@@ -86,23 +86,31 @@ test("the landing sends people to the path page, not into course one", () => {
 // 2. The catalogue
 // ---------------------------------------------------------------------
 
-test("the catalogue has two toggles and no sort", () => {
+test("the catalogue narrows down a rail at a time, and never sorts", () => {
   const src = read("src/pages/Academy/Courses/page.tsx");
-  assert.match(src, /Free to start/, "the free to start toggle is missing");
-  assert.match(src, /Under 90 minutes/, "the under 90 minutes toggle is missing");
+
+  // The five questions people arrive with, each its own group.
+  for (const group of ["area", "tool", "level", "price", "length"]) {
+    assert.match(src, new RegExp(`"${group}"`), `the ${group} filter is missing`);
+  }
+  assert.match(src, /Under 90 minutes/, "the shortest length bucket is missing");
+  assert.match(src, /<= 5400/, "under 90 minutes is not 5400 seconds");
+
+  // Every option says how many courses it would leave, and a group with
+  // one option is not drawn: a question with one answer is not a
+  // question.
+  assert.match(src, /optionsFor\(/, "the options are not counted");
+  assert.match(src, /options\.length < 2/, "a single option group is still drawn");
+
   assert.ok(!/<select/.test(src), "there is still a sort dropdown on the catalogue");
   assert.ok(!/sortCourses/.test(src), "the catalogue still sorts");
-
-  // Under 90 minutes is 5400 seconds, said once.
-  assert.match(src, /<= 5400/, "under 90 minutes is not 5400 seconds");
 });
 
 test("a filter in the address is read once, on the way in", () => {
   const src = read("src/pages/Academy/Courses/page.tsx");
-  assert.match(src, /useState\(\(\) => params\.get\("area"\) \|\| "All"\)/,
-    "the area in the address is not the starting state");
-  assert.match(src, /useState\(\(\) => params\.get\("free"\) === "1"\)/);
-  assert.match(src, /useState\(\(\) => params\.get\("short"\) === "1"\)/);
+  assert.match(src, /params\.get\("area"\)/, "the area in the address is not the starting state");
+  assert.match(src, /params\.get\("free"\) === "1"/, "free=1 does not start the price filter");
+  assert.match(src, /params\.get\("short"\) === "1"/, "short=1 does not start the length filter");
 
   // And pressing a filter does not rewrite the address: a page per
   // combination of filters is a page per combination for a search
@@ -143,7 +151,11 @@ test("chapters can be jumped to only once they have been reached", () => {
   const src = read("src/pages/Academy/Learn/Player/Chapters.tsx");
   assert.match(src, /jumpable\(chapters, \{ furthestSeconds, fullyWatched \}\)/,
     "the chapters panel decides for itself which are open");
-  assert.match(src, /After you reach it/, "a chapter that is not reached does not say so");
+  // The row carries no state label any more: the one being watched has
+  // the signal edge and a shut one is a disabled button, so the words
+  // were a third copy. What a screen reader is told still says it.
+  assert.match(src, /once you have reached it/,
+    "a chapter that is not reached does not say so to a screen reader");
   assert.match(src, /disabled=\{!can\}/, "a shut chapter can still be pressed");
 
   // The furthest point is the SERVER's, not the player's.

@@ -25,7 +25,6 @@ import {
   type Session,
 } from "../../../lib/academy";
 import {
-  clock,
   getMyCertificates,
   getRecommendations,
   type Recommendation,
@@ -288,10 +287,9 @@ export default function AcademyMe() {
                     : routes.academyLearn.replace(":slug", carryOn.slug)
                 }
               >
-                {carryOn.lessons_done === 0 ? "Start" : "Carry on"}
-                {carryOn.resume_second
-                  ? ` at ${clock(carryOn.resume_second)}`
-                  : ""}
+                {carryOn.lessons_done === 0 && !carryOn.resume_second
+                  ? "Start"
+                  : "Resume"}
                 <ArrowIcon />
               </Link>
             </div>
@@ -575,7 +573,7 @@ export default function AcademyMe() {
               {courses.map((c) => (
                 <Link
                   key={c.course_id}
-                  className="acad-course"
+                  className="acad-mine"
                   to={routes.academyLearn.replace(":slug", c.slug)}
                 >
                   {/* The course's own cover, square. Looked up by slug:
@@ -592,7 +590,7 @@ export default function AcademyMe() {
                       tool: catalogue.get(c.slug)?.tool ?? null,
                     }}
                   />
-                  <span className="acad-course__mid">
+                  <span className="acad-mine__mid">
                     <b>{c.title}</b>
                     <small>
                       {plural(c.lesson_count, "lesson")}
@@ -600,7 +598,7 @@ export default function AcademyMe() {
                         ? ` \u00b7 ${plural(c.quiz_count, "module quiz", "module quizzes")}`
                         : ""}
                     </small>
-                    <span className="acad-course__bar">
+                    <span className="acad-mine__bar">
                       <i
                         style={{ width: `${c.percent}%` }}
                         className={c.certificate_number ? "is-done" : ""}
@@ -609,11 +607,11 @@ export default function AcademyMe() {
                   </span>
                   <span
                     className={
-                      "acad-course__state" +
+                      "acad-mine__state" +
                       (c.certificate_number
-                        ? " acad-course__state--won"
+                        ? " acad-mine__state--won"
                         : c.started
-                          ? " acad-course__state--live"
+                          ? " acad-mine__state--live"
                           : "")
                     }
                   >

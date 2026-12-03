@@ -41,6 +41,51 @@ import Popup from "../ui/Popup";
 // stops being one, the answer is real pages per area with their own
 // words, not query strings.
 
+/** Which filters there are, in the order they are drawn. */
+const GROUPS = ["area", "tool", "level", "price", "length"] as const;
+const GROUP_WORDS: Record<string, string> = {
+  area: "Area",
+  tool: "Tool",
+  level: "Level",
+  price: "Price",
+  length: "Length",
+};
+
+type Picked = Record<string, string[]>;
+type Opt = { value: string; label: string; count: number; icon?: string };
+
+const PRICE: Record<string, (c: CourseCard) => boolean> = {
+  free: (c) => (c.price_kobo || 0) <= 0,
+  module: (c) => (c.price_kobo || 0) > 0 && Boolean(c.first_module_free),
+  paid: (c) => (c.price_kobo || 0) > 0,
+};
+const PRICE_WORDS: Record<string, string> = {
+  free: "Free",
+  module: "Free first module",
+  paid: "Paid",
+};
+
+/* The first bucket is the landing page's own promise, "Under 90
+   minutes", said once here in seconds. "See short courses" arrives with
+   it already ticked, so the two have to mean the same thing or the
+   catalogue shows fewer courses than the page that sent them. */
+const LENGTH: Record<string, (c: CourseCard) => boolean> = {
+  short: (c) => (c.total_seconds || 0) > 0 && c.total_seconds <= 5400,
+  mid: (c) => c.total_seconds > 5400 && c.total_seconds <= 10800,
+  long: (c) => c.total_seconds > 10800,
+};
+const LENGTH_WORDS: Record<string, string> = {
+  short: "Under 90 minutes",
+  mid: "90 minutes to three hours",
+  long: "Over three hours",
+};
+
+/** Beginner first, whatever order the database hands them back in. */
+const LEVEL_ORDER = (level: string) => {
+  const i = ["Beginner", "Intermediate", "Advanced"].indexOf(level);
+  return i === -1 ? 9 : i;
+};
+
 const TITLE = "All courses | Data-Lead Academy";
 const DESCRIPTION =
   "Every self paced Data-Lead Academy course by tool, level, length and price. Free courses and free first modules included. Certificates you can verify.";
@@ -69,9 +114,37 @@ export default function AcademyCourses() {
   // filters is a page per combination for a search engine to find, and
   // the canonical already says this page is one page.
   const [params] = useSearchParams();
-  const [area, setArea] = useState(() => params.get("area") || "All");
-  const [freeOnly, setFreeOnly] = useState(() => params.get("free") === "1");
-  const [shortOnly, setShortOnly] = useState(() => params.get("short") === "1");
+  const [picked, setPicked] = useState<Picked>(() => {
+    const start: Picked = {};
+    const area = params.get("area");
+    if (area) start.area = [area];
+    // "See free courses" means free to start, which is both of these:
+    // wholly free, and paid with the first module open.
+    if (params.get("free") === "1") start.price = ["free", "module"];
+    if (params.get("short") === "1") start.length = ["short"];
+    return start;
+  });
+  // On a phone the rail is folded away until it is asked for.
+  const [railOpen, setRailOpen] = useState(false);
+
+  const chosen = (group: string) => picked[group] || [];
+  const on = (group: string, value: string) => chosen(group).includes(value);
+  const toggle = (group: string, value: string) =>
+    setPicked((was) => {
+      const now = { ...was };
+      const have = now[group] || [];
+      const next = have.includes(value)
+        ? have.filter((v) => v !== value)
+        : [...have, value];
+      if (next.length === 0) delete now[group];
+      else now[group] = next;
+      return now;
+    });
+  const clearAll = () => {
+    setPicked({});
+    setQuery("");
+  };
+  const pickedCount = Object.values(picked).reduce((n, v) => n + v.length, 0);
 
   useEffect(() => {
     let alive = true;
@@ -109,25 +182,67 @@ export default function AcademyCourses() {
     return areasOf(all).map((name) => ({ name, icon: areaIconKey(name) }));
   }, [areaList, all]);
 
-  /** Free to start: free outright, or with the first module free. */
-  const startsFree = (c: CourseCard) =>
-    (c.price_kobo || 0) <= 0 || Boolean(c.first_module_free);
+  /** Does one course pass one group of filters? Nothing chosen passes. */
+  const passes = (c: CourseCard, group: string, values: string[]) => {
+    if (values.length === 0) return true;
+    if (group === "area") return values.includes((c.area || "").trim());
+    if (group === "tool") return values.includes((c.tool || "").trim());
+    if (group === "level") return values.includes((c.level || "").trim());
+    if (group === "price") return values.some((v) => PRICE[v] && PRICE[v](c));
+    if (group === "length") return values.some((v) => LENGTH[v] && LENGTH[v](c));
+    return true;
+  };
 
-  /** Under 90 minutes of video. */
-  const isShort = (c: CourseCard) =>
-    (c.total_seconds || 0) > 0 && (c.total_seconds || 0) <= 5400;
+  /** Every group but one, so a group can count its own options fairly. */
+  const passesExcept = (c: CourseCard, skip: string) =>
+    GROUPS.every((g) => g === skip || passes(c, g, chosen(g))) &&
+    matches(c, query);
 
   const shown = useMemo(
-    () =>
-      all.filter(
-        (c) =>
-          (area === "All" || c.area === area) &&
-          (!freeOnly || startsFree(c)) &&
-          (!shortOnly || isShort(c)) &&
-          matches(c, query),
-      ),
-    [all, area, query, freeOnly, shortOnly],
+    () => all.filter((c) => GROUPS.every((g) => passes(c, g, picked[g] || [])) && matches(c, query)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, picked, query],
   );
+
+  /** The options to draw in one group, each with how many it would
+      leave. A group with fewer than two options is not a choice, so it
+      is not drawn at all: with three courses in the catalogue nobody
+      needs a Level filter with one entry in it. */
+  function optionsFor(group: string): Opt[] {
+    const base = all.filter((c) => passesExcept(c, group));
+    const count = (hit: (c: CourseCard) => boolean) => base.filter(hit).length;
+
+    if (group === "area") {
+      return areas
+        .map((a) => ({
+          value: a.name,
+          label: a.name,
+          icon: a.icon,
+          count: count((c) => (c.area || "").trim() === a.name),
+        }))
+        .filter((o) => o.count > 0 || on("area", o.value));
+    }
+    if (group === "tool" || group === "level") {
+      const seen: string[] = [];
+      for (const c of all) {
+        const v = ((group === "tool" ? c.tool : c.level) || "").trim();
+        if (v && !seen.includes(v)) seen.push(v);
+      }
+      if (group === "level") seen.sort((a, b) => LEVEL_ORDER(a) - LEVEL_ORDER(b));
+      return seen
+        .map((v) => ({
+          value: v,
+          label: v,
+          count: count((c) => ((group === "tool" ? c.tool : c.level) || "").trim() === v),
+        }))
+        .filter((o) => o.count > 0 || on(group, o.value));
+    }
+    const words = group === "price" ? PRICE_WORDS : LENGTH_WORDS;
+    const tests = group === "price" ? PRICE : LENGTH;
+    return Object.keys(words)
+      .map((v) => ({ value: v, label: words[v], count: count(tests[v]) }))
+      .filter((o) => o.count > 0 || on(group, o.value));
+  }
 
   return (
     <AcadStage width="wide">
@@ -202,81 +317,76 @@ export default function AcademyCourses() {
         ) : null}
       </div>
 
-      {loaded && all.length > 0 ? (
-        <div className="acad-toolbar">
-          <label className="acad-toolbar__search">
-            <span className="acad-sr">Search courses or tools</span>
-            <input
-              type="search"
-              value={query}
-              placeholder="Search courses or tools"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
+      <div className="acad-cat">
+        {loaded && all.length > 0 ? (
+          <aside className="acad-filters" aria-label="Narrow the list">
+            {/* ONE RAIL, NOT A ROW OF PILLS. A catalogue people are meant
+                to narrow down needs its questions in one place, each one
+                readable on its own line, with how many courses the answer
+                would leave. A row of pills along the top can hold two
+                questions before it wraps into a wall. */}
+            <button
+              type="button"
+              className="acad-filters__toggle"
+              aria-expanded={railOpen}
+              onClick={() => setRailOpen((v) => !v)}
+            >
+              {railOpen ? "Hide filters" : "Filters"}
+              {pickedCount > 0 ? ` (${pickedCount})` : ""}
+            </button>
 
-          {areas.length > 1 ? (
-            <div className="acad-toolbar__areas" role="group" aria-label="Filter by area">
-              <button
-                type="button"
-                className={`acad-toolbar__area${area === "All" ? " is-on" : ""}`}
-                aria-pressed={area === "All"}
-                onClick={() => setArea("All")}
-              >
-                All
-              </button>
-              {areas.map((a) => (
-                <button
-                  key={a.name}
-                  type="button"
-                  className={`acad-toolbar__area${a.name === area ? " is-on" : ""}`}
-                  aria-pressed={a.name === area}
-                  onClick={() => setArea(a.name)}
-                >
-                  {/* The area's own small picture, the same one the
-                      landing page's strip uses, so a filter and the
-                      place it was pressed from are plainly the same
-                      thing. The name is always beside it: the picture
-                      is never the only thing saying which area this
-                      is. */}
-                  <GoalIcon area={a.icon} className="acad-toolbar__aico" />
-                  {a.name}
+            <div className={`acad-filters__body${railOpen ? " is-open" : ""}`}>
+              <label className="acad-filters__search">
+                <span className="acad-sr">Search courses or tools</span>
+                <input
+                  type="search"
+                  value={query}
+                  placeholder="Search"
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+
+              {GROUPS.map((group) => {
+                const options = optionsFor(group);
+                // A question with one answer is not a question.
+                if (options.length < 2) return null;
+                return (
+                  <fieldset key={group} className="acad-filters__group">
+                    <legend>{GROUP_WORDS[group]}</legend>
+                    {options.map((o) => (
+                      <label
+                        key={o.value}
+                        className={`acad-filters__row${on(group, o.value) ? " is-on" : ""}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={on(group, o.value)}
+                          onChange={() => toggle(group, o.value)}
+                        />
+                        {o.icon ? (
+                          <GoalIcon area={o.icon} className="acad-filters__ico" />
+                        ) : null}
+                        <span className="acad-filters__name">{o.label}</span>
+                        <span className="acad-filters__n acad-mono">{o.count}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                );
+              })}
+
+              {pickedCount > 0 || query ? (
+                <button type="button" className="acad-link acad-filters__clear" onClick={clearAll}>
+                  Clear everything
                 </button>
-              ))}
+              ) : null}
             </div>
-          ) : null}
+          </aside>
+        ) : null}
 
-          {/* TWO TOGGLES, AND NO SORT.
-              A sort dropdown is a question nobody arrives with: the
-              order of a catalogue of twenty courses is not what is
-              stopping somebody choosing. These two are the questions
-              people actually arrive with, and both of them come off the
-              course itself rather than out of a preference. */}
-          <div className="acad-toolbar__toggles" role="group" aria-label="Narrow the list">
-            <button
-              type="button"
-              className={`acad-toggle${freeOnly ? " is-on" : ""}`}
-              aria-pressed={freeOnly}
-              onClick={() => setFreeOnly((v) => !v)}
-            >
-              <i className="acad-toggle__dot" aria-hidden="true" />
-              Free to start
-            </button>
-            <button
-              type="button"
-              className={`acad-toggle${shortOnly ? " is-on" : ""}`}
-              aria-pressed={shortOnly}
-              onClick={() => setShortOnly((v) => !v)}
-            >
-              <i className="acad-toggle__dot" aria-hidden="true" />
-              Under 90 minutes
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* aria-live, so somebody using a screen reader hears the list
-          change when they type. Without it the filtering is silent. */}
-      <div aria-live="polite">
+        <div className="acad-cat__list" aria-live="polite">
+          {/* The list reads itself out when it changes: the wrapper
+              above carries aria-live, so somebody using a screen reader
+              hears the count change as they type. */}
         {!loaded ? (
           <div className="acad-grid3" aria-hidden="true">
             <div className="acad-skeleton" />
@@ -298,10 +408,7 @@ export default function AcademyCourses() {
             <button
               type="button"
               className="acad-link"
-              onClick={() => {
-                setQuery("");
-                setArea("All");
-              }}
+              onClick={clearAll}
             >
               Clear the search and the filters
             </button>
@@ -337,6 +444,7 @@ export default function AcademyCourses() {
             </p>
           </div>
         )}
+        </div>
       </div>
       {/* The one popup for this page, if there is one. A lesson, a
           check and an exam are not on the list, in the database as

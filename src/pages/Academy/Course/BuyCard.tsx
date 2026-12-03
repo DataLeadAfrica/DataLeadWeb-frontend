@@ -53,12 +53,14 @@ export default function BuyCard({ course, state }: Props) {
   // who is already signed in has no business being sent to the sign up
   // form. Until Phase 4 opens the player, both land on their account
   // page, which is where their courses will appear.
-  const start = signedIn ? routes.academyMe : routes.academySignUp;
+  const start = signedIn
+    ? routes.academyLearn.replace(":slug", encodeURIComponent(slug))
+    : routes.academySignUp;
 
   // waiting is the one state with no main button at all.
   const button =
     state === "owned"
-      ? { label: "Continue learning", to: routes.academyMe }
+      ? { label: "Continue learning", to: start }
       : state === "free"
         ? { label: "Start free", to: start }
         : state === "open"
