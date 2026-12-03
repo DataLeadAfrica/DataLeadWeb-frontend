@@ -55,7 +55,6 @@ export default function Chapters({
     <section className="acad-chapters" aria-label="Chapters">
       <div className="acad-chapters__top">
         <span>Chapters</span>
-        <span>From the video's description</span>
       </div>
 
       <ol>

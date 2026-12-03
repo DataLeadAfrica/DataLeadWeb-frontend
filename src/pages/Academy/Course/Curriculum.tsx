@@ -10,9 +10,13 @@ import { PlayIcon, TickIcon } from "../ui/Icons";
 // markup, not a list built by JavaScript from a blob, and the edge
 // function writes the same titles into the page before React boots.
 //
-// <details> again, so the first module is open, the rest are closed, and
-// the browser handles the rest. Find on this page can open a closed one
-// to show a match inside it, which a React accordion cannot.
+// <details> again, so every module starts closed and the browser
+// handles the rest. Find on this page can open a closed one to show a
+// match inside it, which a React accordion cannot.
+//
+// CLOSED, INCLUDING THE FIRST. An open one shows a cross to shut it
+// again, and a cross at the top right of a panel reads as "cancel" to
+// somebody meeting the page for the first time.
 
 export default function Curriculum({ modules }: { modules: CourseModule[] }) {
   const mods = modules || [];
@@ -20,8 +24,8 @@ export default function Curriculum({ modules }: { modules: CourseModule[] }) {
 
   return (
     <div className="acad-curr">
-      {mods.map((m, i) => (
-        <details key={m.position} className="acad-curr__mod" open={i === 0}>
+      {mods.map((m) => (
+        <details key={m.position} className="acad-curr__mod">
           <summary className="acad-curr__head">
             <span className="acad-curr__n">{String(m.position).padStart(2, "0")}</span>
             <span className="acad-curr__words">

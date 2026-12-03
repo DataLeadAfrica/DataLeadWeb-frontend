@@ -197,7 +197,7 @@ export default function AboutYou({ a, set, badField, errorId, disabled }: Props)
 
       <AskSection title="Work">
         <Pick
-          label="Right now you are"
+          label="Which of these describes you now?"
           value={a.occupation || ""}
           onChange={(v) => set({ occupation: v })}
           options={occupations}
@@ -316,7 +316,7 @@ export default function AboutYou({ a, set, badField, errorId, disabled }: Props)
 
         <div className="acad-ask--wide">
           <Chips
-            label="What do you want to do?"
+            label="What are you trying to achieve?"
             note="Up to two"
             value={a.goals || []}
             onChange={(v: never) => set({ goals: v })}

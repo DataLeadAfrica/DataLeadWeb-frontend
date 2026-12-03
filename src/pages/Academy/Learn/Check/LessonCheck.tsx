@@ -65,6 +65,13 @@ export default function LessonCheck({
   const [ready, setReady] = useState(false);
   const card = useRef<HTMLDivElement | null>(null);
 
+  // THE CARD OPENS BELOW THE FOLD. The button that opened it is up by
+  // the video, so without this the page looks as though the press did
+  // nothing and people press it again. Same move as "Try again" below.
+  useEffect(() => {
+    if (card.current) card.current.scrollIntoView({ block: "start" });
+  }, []);
+
   // The check belongs to the lesson, so its id is found through the
   // outline rather than passed in: the player does not need to know it.
   useEffect(() => {
