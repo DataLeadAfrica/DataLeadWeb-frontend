@@ -81,6 +81,14 @@
       "destination": "/register/excel-basics/index.html"
     },
     {
+      "source": "/poll",
+      "destination": "/poll/index.html"
+    },
+    {
+      "source": "/poll/",
+      "destination": "/poll/index.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
