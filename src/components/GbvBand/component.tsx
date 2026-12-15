@@ -3,8 +3,21 @@ import { Link } from "react-router";
 
 import "./component.css";
 import { routes } from "../../pages/routes";
+import { trackHomeView } from "../../lib/pollEvents";
 
-// The 16 Days of Activism band, at the top of the homepage.
+// The campaign ribbon at the top of the homepage.
+//
+// It carries one campaign at a time, with the same look:
+//   1. the Nigeria 2027 poll, until the poll closes (POLL_UNTIL below);
+//   2. otherwise the 16 Days of Activism, 25 November to 10 December.
+//
+// THE POLL. The ribbon goes straight to the poll (/poll#poll), not to the
+// article that /poll opens on. "?from=home" tells the poll page the visit
+// came from this ribbon, for the engagement figures; the page then takes
+// it off the address. /poll is a static page in /public, so it
+// is a plain <a href>, not a React Router <Link>.
+//
+// THE 16 DAYS, as first written:
 //
 // WHY IT IS HERE. The campaign runs from 25 November to 10 December
 // every year, and the homepage is the only page most people see. The
@@ -42,6 +55,33 @@ const LINES: { stat: string; say: string }[] = [
     say: "of activism, and a year of evidence. Data-Lead Africa stands with survivors.",
   },
 ];
+
+/** The poll's four lines, shown one at a time. */
+const POLL_LINES: { stat: string; say: string }[] = [
+  {
+    stat: "Your voice.",
+    say: "Your choice. Share your view in the Nigeria 2027 public opinion poll.",
+  },
+  {
+    stat: "7 elections",
+    say: "From President to councillor, including your local area.",
+  },
+  {
+    stat: "16 Jan 2027",
+    say: "Presidential poll closes on election day.",
+  },
+  {
+    stat: "No names.",
+    say: "Your responses are recorded without your name. This is not an official election result.",
+  },
+];
+
+/**
+ * The poll's last fixed closing time: governorship and State House of
+ * Assembly, 6 February 2027 at 08:00 Nigeria time (WAT is UTC+1). After
+ * this the ribbon goes back to its 16 Days job.
+ */
+const POLL_UNTIL = new Date("2027-02-06T07:00:00Z");
 
 /** How long each line is held, in milliseconds. */
 const HOLD = 4000;
@@ -91,12 +131,80 @@ export default function GbvBand() {
     return () => cancelAnimationFrame(id);
   }, [snapping]);
 
-  if (!inCampaign()) return null;
+  const poll = new Date() < POLL_UNTIL;
+
+  // One engagement note each time the homepage shows the poll ribbon.
+  useEffect(() => {
+    if (poll) trackHomeView();
+  }, [poll]);
+
+  if (!poll && !inCampaign()) return null;
+  const lines = poll ? POLL_LINES : LINES;
+
+  // What sits inside the link, the same for both campaigns.
+  const inside = (
+    <>
+      {poll ? (
+        <span className="gbvband__mark">
+          <b>NIGERIA 2027 POLL</b>
+          <i>DATA-LEAD AFRICA &middot; HAVE YOUR SAY</i>
+        </span>
+      ) : (
+        <span className="gbvband__mark">
+          <b>16 DAYS OF ACTIVISM</b>
+          <i>25 NOV TO 10 DEC &middot; AGAINST GBV</i>
+        </span>
+      )}
+
+      {/* Every line is in the page, not just the one on screen. They
+          rotate for the eye; a screen reader gets all four at once
+          rather than being made to wait sixteen seconds for them.
+          Deliberately NOT a live region: announcing a change every
+          four seconds would be unusable. */}
+      <span className="gbvband__rota">
+        <span
+          className={"gbvband__track" + (snapping ? " jump" : "")}
+          style={{ "--i": snapping ? 0 : step } as React.CSSProperties}
+          onTransitionEnd={() => {
+            if (step >= lines.length) {
+              setSnapping(true);
+              setStep(0);
+            }
+          }}
+        >
+          {[...lines, lines[0]].map((line, n) => (
+            <span
+              className={
+                "gbvband__slide" +
+                (n === lines.length - 1 ? " gbvband__slide--last" : "")
+              }
+              key={n}
+            >
+              <span className="gbvband__say">
+                <b className="gbvband__stat">{line.stat}</b> {line.say}
+              </span>
+            </span>
+          ))}
+        </span>
+      </span>
+
+      <span className="gbvband__go">
+        <span>{poll ? "Take part in the poll" : "See more"}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </>
+  );
 
   return (
     <section
-      className="gbvband"
-      aria-label="16 Days of Activism against Gender-Based Violence"
+      className={"gbvband" + (poll ? " gbvband--poll" : "")}
+      aria-label={
+        poll
+          ? "Nigeria 2027 public opinion poll"
+          : "16 Days of Activism against Gender-Based Violence"
+      }
       onMouseEnter={() => (paused.current = true)}
       onMouseLeave={() => (paused.current = false)}
       onFocus={() => (paused.current = true)}
@@ -117,61 +225,28 @@ export default function GbvBand() {
         </div>
         <div className="gbvband__edge" aria-hidden="true"></div>
 
-        <Link className="gbvband__link" to={routes.sixteenDays}>
-          <span className="gbvband__mark">
-            <b>16 DAYS OF ACTIVISM</b>
-            <i>25 NOV TO 10 DEC &middot; AGAINST GBV</i>
-          </span>
-
-          {/* Every line is in the page, not just the one on screen. They
-              rotate for the eye; a screen reader gets all four at once
-              rather than being made to wait sixteen seconds for them.
-              Deliberately NOT a live region: announcing a change every
-              four seconds would be unusable. */}
-          <span className="gbvband__rota">
-            <span
-              className={"gbvband__track" + (snapping ? " jump" : "")}
-              style={{ "--i": snapping ? 0 : step } as React.CSSProperties}
-              onTransitionEnd={() => {
-                if (step >= LINES.length) {
-                  setSnapping(true);
-                  setStep(0);
-                }
-              }}
-            >
-              {[...LINES, LINES[0]].map((line, n) => (
-                <span
-                  className={
-                    "gbvband__slide" +
-                    (n === LINES.length - 1 ? " gbvband__slide--last" : "")
-                  }
-                  key={n}
-                >
-                  <span className="gbvband__say">
-                    <b className="gbvband__stat">{line.stat}</b> {line.say}
-                  </span>
-                </span>
-              ))}
-            </span>
-          </span>
-
-          <span className="gbvband__go">
-            <span>See more</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-        </Link>
+        {poll ? (
+          <a className="gbvband__link" href="/poll?from=home#poll">
+            {inside}
+          </a>
+        ) : (
+          <Link className="gbvband__link" to={routes.sixteenDays}>
+            {inside}
+          </Link>
+        )}
 
         {/* Outside the link on purpose: she is decoration, she must not
-            be read out, and she must not swallow a click. */}
-        <img
-          className="gbvband__figure"
-          src="/assets/16-days/lady-equal.webp"
-          alt=""
-          width={338}
-          height={460}
-        />
+            be read out, and she must not swallow a click. The poll has
+            no picture. */}
+        {!poll && (
+          <img
+            className="gbvband__figure"
+            src="/assets/16-days/lady-equal.webp"
+            alt=""
+            width={338}
+            height={460}
+          />
+        )}
       </div>
     </section>
   );

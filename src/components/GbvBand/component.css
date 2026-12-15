@@ -170,3 +170,23 @@
 @media (prefers-reduced-motion: reduce) {
   .gbvband__track { transition: none; }
 }
+
+/* The poll. No cut-out, so no overhang and no gutter kept for her; the
+   button keeps a short label on phones, because it is the way in. */
+.gbvband--poll { --gbv-fig-h: var(--gbv-bar-h); }
+.gbvband--poll .gbvband__link { padding-right: 1.5rem; }
+.gbvband--poll .gbvband__go { font-size: 0.9rem; padding: 0.7rem 1.15rem; }
+/* The poll's own colours for the figures, in place of the campaign mint. */
+.gbvband--poll .gbvband__stat { color: #ff9a52; }
+.gbvband--poll .gbvband__slide:nth-child(2n) .gbvband__stat { color: var(--gbv-peach); }
+.gbvband--poll .gbvband__slide--last .gbvband__stat { color: var(--gbv-sand); }
+/* Phones: no room for the moving lines beside a readable button, so the
+   ribbon is the poll's name and the button, full size. */
+@media (max-width: 680px) {
+  .gbvband--poll { --gbv-bar-h: 64px; }
+  .gbvband--poll .gbvband__link { padding-right: 1rem; }
+  .gbvband--poll .gbvband__rota { display: none; }
+  .gbvband--poll .gbvband__mark b { font-size: 0.95rem; }
+  .gbvband--poll .gbvband__go { margin-left: auto; padding: 0.6rem 0.9rem; font-size: 0.86rem; }
+  .gbvband--poll .gbvband__go span { display: inline; }
+}
