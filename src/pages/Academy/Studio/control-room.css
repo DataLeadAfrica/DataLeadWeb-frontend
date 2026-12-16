@@ -208,6 +208,69 @@
   color: var(--acad-faint);
 }
 
+/* Sign out: a chip beside the name from 1200 up, and a round icon
+   button below that, and View the Academy does the same.
+
+   1200 IS MEASURED. At 1024 the find label only just fits on one line
+   (see the 1023 block below), so there was no room for a second chip:
+   with the words "Sign out" the bar scrolled sideways by 49 pixels, and
+   even a round sign out button pushed the find label onto two lines.
+   Turning both chips into round buttons below 1200 gives the label its
+   room back. Both keep their words for screen readers (aria-label) and
+   as a tooltip (title). The rules for the round buttons come straight
+   after this one and carry .acad .stu, so they win on strength as well
+   as order. Below 760 View the Academy goes altogether, as before. */
+/* .acad .stu .stu__out, not .stu__out: it is a <button>, and academy.css
+   has .acad :where(button, input) { font: inherit }, which is one class
+   strong and would otherwise win on file order and make the words 15px
+   beside a 13px chip. Same lesson as .stu__tab below. */
+.acad .stu .stu__out {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid var(--acad-line);
+  border-radius: 999px;
+  background: var(--acad-surface);
+  color: var(--acad-text);
+  font: 400 13px/1 var(--acad-f-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.acad .stu .stu__out:hover {
+  border-color: var(--acad-line-strong);
+}
+
+.acad .stu .stu__out:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.acad .stu .stu__out svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+@media (max-width: 1199px) {
+  .acad .stu .stu__me .stu__chip,
+  .acad .stu .stu__out {
+    flex: none;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .acad .stu .stu__me .stu__chip span,
+  .acad .stu .stu__out span {
+    display: none;
+  }
+}
+
 /* THE TOP BAR IS THE THING THAT OVERFLOWED. Three children with their
    own minimum widths, on a 390 pixel phone, came to 582: the brand had
    min-width 160, the find button had flex 1 with its own text, and the
