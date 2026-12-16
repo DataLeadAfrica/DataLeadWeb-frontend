@@ -89,6 +89,14 @@
       "destination": "/poll/index.html"
     },
     {
+      "source": "/staff/poll",
+      "destination": "/staff/poll/index.html"
+    },
+    {
+      "source": "/staff/poll/",
+      "destination": "/staff/poll/index.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

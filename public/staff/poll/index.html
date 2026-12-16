@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Poll dashboard | Data-Lead Africa</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2c2b2d;--ink2:#4b4a4e;--ink3:#6d6c72;--line:#e6e3dd;--line2:#d6d2ca;--bg:#f6f5f2;--card:#fff;--or:#f56e0f;--or-d:#d85c05;--or-ink:#b84d04;--or-soft:#fdecdf;--bar:#d85c05;--bar2:#2c2b2d;--good:#2f7d4f;--bad:#b3261e;--f:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font:15px/1.5 var(--f);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--or-ink)}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-size:14px;font-weight:600}
+.btn:hover{border-color:var(--ink3)}
+.btn.pri{background:var(--or);border-color:var(--or);color:#fff}
+.btn.pri:hover{background:var(--or-d);border-color:var(--or-d)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.warn{color:var(--bad);border-color:#e9c3c0}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:13px}
+input[type=text],input[type=password],input[type=date],input[type=datetime-local],select,textarea{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-size:15px}
+textarea{min-height:120px;resize:vertical;line-height:1.55}
+label.f{display:block;margin:0 0 14px;font-size:13px;font-weight:600;color:var(--ink2)}
+label.f span.h{display:block;margin-top:2px;font-weight:400;color:var(--ink3)}
+label.f input,label.f textarea,label.f select{margin-top:6px;font-weight:400;color:var(--ink)}
+.msg{margin:10px 0 0;font-size:14px}
+.msg.err{color:var(--bad)}
+.msg.ok{color:var(--good)}
+
+/* sign in */
+.signin{min-height:100vh;display:grid;place-items:center;padding:24px}
+.signin form{width:min(400px,100%);background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px}
+.signin img{width:92px;display:block;margin-bottom:18px}
+.signin h1{margin:0 0 4px;font-size:22px}
+.signin p.lead{margin:0 0 20px;color:var(--ink3);font-size:14px}
+.signin .btn{width:100%;margin-top:6px}
+
+/* frame */
+.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 24px;background:#fff;border-bottom:1px solid var(--line)}
+.top .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.top .brand img{width:64px;display:block}
+.top .brand b{font-size:16px}
+.top .brand span{display:block;font-size:12px;color:var(--ink3);font-weight:400}
+.range{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.range .seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.range .seg button{border:0;background:#fff;padding:7px 12px;font-size:13px;font-weight:600;color:var(--ink2);border-right:1px solid var(--line)}
+.range .seg button:last-child{border-right:0}
+.range .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.range .custom{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink3)}
+.range .custom input{width:150px;min-height:36px;padding:5px 8px;font-size:13px}
+.who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink3)}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 62px)}
+nav.tabs{padding:18px 12px;border-right:1px solid var(--line);background:#fff}
+nav.tabs button{display:flex;width:100%;align-items:center;gap:10px;margin:0 0 2px;padding:9px 12px;border:0;border-radius:9px;background:none;text-align:left;font-size:14px;font-weight:500;color:var(--ink2)}
+nav.tabs button:hover{background:var(--bg)}
+nav.tabs button[aria-selected=true]{background:var(--or-soft);color:var(--or-ink);font-weight:600}
+nav.tabs .sep{height:1px;background:var(--line);margin:12px 6px}
+main{padding:24px 28px 48px;max-width:1240px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;margin-bottom:18px}
+.head h2{margin:0;font-size:22px;line-height:1.2}
+.head p{margin:4px 0 0;color:var(--ink3);font-size:14px}
+.stamp{font-size:12.5px;color:var(--ink3);display:flex;align-items:center;gap:10px}
+
+/* figures band */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:22px}
+.kpi{padding:16px 18px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi .l{font-size:12.5px;font-weight:600;color:var(--ink2)}
+.kpi .v{font-size:28px;font-weight:700;line-height:1.15;margin:4px 0 4px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12px;color:var(--ink3);line-height:1.4}
+.kpi.key .v{color:var(--or-ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:20px}
+.panel h3{margin:0 0 2px;font-size:15.5px}
+.panel p.sub{margin:0 0 14px;font-size:13px;color:var(--ink3)}
+.chart{position:relative;width:100%;height:220px}
+.chart svg{display:block;width:100%;height:100%}
+.chart .ax{font-size:11px;fill:var(--ink3);font-family:var(--f)}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .b{fill:var(--bar)}
+.chart .b:hover,.chart .b.on{fill:var(--or-ink)}
+.chart .hit{fill:transparent}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.35;padding:7px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-8px;z-index:5}
+.tip[hidden]{display:none}
+.empty{padding:28px 0;text-align:center;color:var(--ink3);font-size:14px}
+details.nums{margin-top:10px;font-size:13px}
+details.nums summary{cursor:pointer;color:var(--ink2);font-weight:600}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--ink3);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.hbars{display:grid;gap:8px}
+.hb{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) 120px;align-items:center;gap:12px;font-size:14px}
+.hb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .track{height:14px;background:var(--bg);border-radius:0 4px 4px 0;position:relative}
+.hb .fill{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+.hb .fill.dark{background:var(--bar2)}
+.hb .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2);font-size:13px}
+.hb .num b{color:var(--ink);font-weight:600;font-size:14px}
+.funnel .hb{grid-template-columns:minmax(150px,210px) minmax(0,1fr) 230px}
+.drop{font-size:12px;color:var(--ink3)}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line2);color:var(--ink2);background:#fff;white-space:nowrap}
+.chip.live{background:#e7f3ec;border-color:#cfe6d8;color:var(--good)}
+.chip.sched{background:#fff4e0;border-color:#f3dfb7;color:#8a5a00}
+.chip.draft{background:var(--bg)}
+.chip.off{background:#f7e9e8;border-color:#ecd0cd;color:var(--bad)}
+.chip.feat{background:var(--or-soft);border-color:#f6cfb2;color:var(--or-ink)}
+.note{font-size:12.5px;color:var(--ink3);line-height:1.55;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.note b{color:var(--ink2)}
+.defs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 24px;font-size:13px;color:var(--ink2)}
+.defs dt{font-weight:600;color:var(--ink)}
+.defs dd{margin:0 0 8px;color:var(--ink3)}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.path{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.path h4{margin:0 0 8px;font-size:14px}
+.path dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:14px}
+.path dt{color:var(--ink3)}
+.path dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* articles manager */
+.alist{display:grid;gap:10px}
+.arow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.arow h4{margin:0 0 4px;font-size:15px;line-height:1.35}
+.arow .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--ink3)}
+.arow .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.preview{background:#faf8f4;border:1px solid var(--line);border-radius:14px;padding:26px 26px 30px;align-self:start;position:sticky;top:80px;max-height:calc(100vh - 110px);overflow:auto}
+.preview .pl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:0 0 14px}
+.preview h1{margin:0 0 6px;font-size:28px;line-height:1.12;font-weight:700}
+.preview h1 span{display:block}
+.preview h1 .q{color:var(--or-ink)}
+.preview p{font-size:15.5px;line-height:1.75;color:var(--ink2);margin:0 0 14px}
+.preview .ask{background:var(--ink);color:#fff;border-radius:2px;padding:18px 20px;font-weight:600;font-size:18px;line-height:1.35;margin:20px 0 14px}
+.preview .cta{display:block;text-align:center;background:var(--or);color:#fff;border-radius:12px;padding:14px;font-weight:700;font-size:14px}
+.warnbox{background:#fff4e0;border:1px solid #f3dfb7;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#6b4600;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.sched{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:10px;padding-top:14px;border-top:1px solid var(--line)}
+.sched label{font-size:13px;font-weight:600;color:var(--ink2)}
+.sched input{width:220px;margin-top:6px}
+.loading{opacity:.55;pointer-events:none;transition:opacity .2s}
+
+.confirm{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(28,27,30,.45)}
+.confirm-box{width:min(440px,100%);background:#fff;border-radius:14px;padding:22px 22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.confirm-box h3{margin:0 0 6px;font-size:17px}
+.confirm-box p{margin:0 0 18px;color:var(--ink2);font-size:14.5px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(3){border-right:0}.kpi:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav.tabs{position:sticky;top:0;z-index:15;display:flex;gap:4px;overflow-x:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line)}
+  nav.tabs button{width:auto;flex:none;margin:0;white-space:nowrap}
+  nav.tabs .sep{display:none}
+  .top{position:static;padding:10px 14px}
+  main{padding:18px 14px 40px}
+  .grid2,.editor,.paths,.defs{grid-template-columns:minmax(0,1fr)}
+  .preview{position:static;max-height:none}
+}
+@media (max-width:600px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi{border-right:0;border-bottom:1px solid var(--line)}
+  .kpi:nth-child(odd){border-right:1px solid var(--line)}
+  .kpi .v{font-size:24px}
+  .hb,.funnel .hb{grid-template-columns:minmax(0,1fr) 92px;row-gap:4px}
+  .hb .track{grid-column:1/-1;grid-row:2}
+  .range .custom input{width:132px}
+  .arow{grid-template-columns:minmax(0,1fr)}
+  .arow .acts{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="signin" id="signin" hidden>
+  <form id="signinForm" autocomplete="on">
+    <img src="/assets/dla-logo-email.png" alt="Data-Lead Africa">
+    <h1>Poll dashboard</h1>
+    <p class="lead">For Data-Lead Africa staff. Sign in with the dashboard passcode.</p>
+    <label class="f">Your name<span class="h">Shown in the change log next to anything you change.</span>
+      <input type="text" id="siName" name="name" autocomplete="name" required maxlength="60"></label>
+    <label class="f">Passcode
+      <input type="password" id="siPass" name="password" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit" id="siGo">Sign in</button>
+    <p class="msg err" id="siMsg" role="alert" hidden></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><img src="/assets/dla-logo-email.png" alt="Data-Lead Africa"><div><b>Poll dashboard</b><span>Nigeria 2027 Poll</span></div></div>
+    <div class="range" id="range" role="group" aria-label="Date range">
+      <div class="seg">
+        <button type="button" data-r="today">Today</button>
+        <button type="button" data-r="7">7 days</button>
+        <button type="button" data-r="30">30 days</button>
+        <button type="button" data-r="all" aria-pressed="true">Since launch</button>
+      </div>
+      <div class="custom"><label class="sr" for="dFrom">From</label><input type="date" id="dFrom"><span>to</span><label class="sr" for="dTo">To</label><input type="date" id="dTo"></div>
+    </div>
+    <div class="who"><span id="whoName"></span><button class="btn sm" type="button" id="signOut">Sign out</button></div>
+  </header>
+  <div class="layout">
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-t="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-t="articles">Articles</button>
+      <button role="tab" data-t="poll">Poll</button>
+      <button role="tab" data-t="journey">Journey</button>
+      <button role="tab" data-t="traffic">Traffic</button>
+      <div class="sep"></div>
+      <button role="tab" data-t="manage">Manage articles</button>
+      <button role="tab" data-t="log">Change log</button>
+      <div class="sep"></div>
+      <button role="tab" data-t="defs">How figures work</button>
+    </nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+
+<script>
+{
+"use strict";
+const API = "https://zndjhvcqrgusorflnkxd.supabase.co";
+const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpuZGpodmNxcmd1c29yZmxua3hkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ4MTI3NTEsImV4cCI6MjEwMDM4ODc1MX0.jgl7vnGsqWcN7TYplyyPOYlo2v_jlaA1SYhCqb0Qh9U";
+const LAUNCH = "2026-12-15";
+const TZ = "Africa/Lagos";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = n => (n == null || isNaN(n)) ? "0" : Number(n).toLocaleString("en-GB");
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 + "%" : "none yet";
+const ELECTION = {pres: "Presidential", gov: "Governorship", sen: "Senate", reps: "House of Representatives", sha: "State House of Assembly", lgc: "LGA chairman", cou: "Councillor"};
+const SOURCE = {direct: "Direct or app link", dla_home: "Homepage ribbon", dla_site: "Other Data-Lead pages", search: "Search engines", social: "Social media", email: "Confirmation email", other: "Other websites", unknown: "Not known"};
+/* Tagged links (?utm_source=whatsapp) are saved as one plain word, with no dot. */
+const APP = {whatsapp: "WhatsApp", facebook: "Facebook", instagram: "Instagram", x: "X (Twitter)", linkedin: "LinkedIn", tiktok: "TikTok", telegram: "Telegram", youtube: "YouTube"};
+const hostName = h => APP[h] ? APP[h] + " (tagged link)" : h;
+const DEVICE = {mobile: "Phone", tablet: "Tablet", desktop: "Computer", unknown: "Not known"};
+
+/* ---------- dates in Nigeria time ---------- */
+function lagosDate(d) {
+  const p = new Intl.DateTimeFormat("en-CA", {timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit"}).formatToParts(d);
+  const g = t => p.find(x => x.type === t).value;
+  return g("year") + "-" + g("month") + "-" + g("day");
+}
+function addDays(iso, n) {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function niceDay(iso, long) {
+  const d = new Date(iso + "T12:00:00Z");
+  return d.toLocaleDateString("en-GB", long ? {day: "numeric", month: "long", year: "numeric", timeZone: "UTC"} : {day: "numeric", month: "short", timeZone: "UTC"});
+}
+function niceTime(ts) {
+  if (!ts) return "";
+  return new Date(ts).toLocaleString("en-GB", {timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"});
+}
+
+/* ---------- session and calls ---------- */
+let S = null;
+try { S = JSON.parse(sessionStorage.getItem("dlpoll-admin") || "null"); } catch (e) { S = null; }
+if (S && (!S.token || new Date(S.expires_at) < new Date())) S = null;
+
+async function rpc(name, args) {
+  let res;
+  try {
+    res = await fetch(API + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY},
+      body: JSON.stringify(args || {})
+    });
+  } catch (e) {
+    throw new Error("We could not reach the database. Please check your connection and try again.");
+  }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+  if (!res.ok) {
+    const m = data && (data.message || data.hint) || "Something went wrong (" + res.status + ").";
+    if (res.status === 401 || res.status === 403 || (data && data.code === "28000") || /sign in again/i.test(m)) {
+      signOut("Please sign in again.");
+      throw new Error("Please sign in again.");
+    }
+    throw new Error(m);
+  }
+  return data;
+}
+
+/* ---------- sign in ---------- */
+function showSignIn(message) {
+  $("#app").hidden = true;
+  $("#signin").hidden = false;
+  const m = $("#siMsg");
+  m.hidden = !message;
+  m.textContent = message || "";
+  setTimeout(() => ($("#siName").value ? $("#siPass") : $("#siName")).focus(), 30);
+}
+function signOut(message) {
+  if (S && S.token) rpc("poll_admin_logout", {p_token: S.token}).catch(() => {});
+  S = null;
+  try { sessionStorage.removeItem("dlpoll-admin"); } catch (e) {}
+  showSignIn(message);
+}
+$("#signinForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const btn = $("#siGo"), m = $("#siMsg");
+  btn.disabled = true; m.hidden = true;
+  try {
+    const r = await rpc("poll_admin_login", {p_passcode: $("#siPass").value, p_name: $("#siName").value});
+    if (!r || !r.ok) { m.textContent = (r && r.message) || "That did not work. Please try again."; m.hidden = false; return; }
+    S = {token: r.token, name: r.name, expires_at: r.expires_at};
+    try { sessionStorage.setItem("dlpoll-admin", JSON.stringify(S)); } catch (e) {}
+    $("#siPass").value = "";
+    start();
+  } catch (e) {
+    m.textContent = e.message; m.hidden = false;
+  } finally {
+    btn.disabled = false;
+  }
+});
+$("#signOut").addEventListener("click", () => signOut());
+
+/* ---------- state ---------- */
+const state = {tab: "overview", range: "all", from: LAUNCH, to: lagosDate(new Date()), stats: null, articles: null, log: null, editing: null, loadedAt: null};
+function setRange(r, from, to) {
+  const today = lagosDate(new Date());
+  state.range = r;
+  if (r === "today") { state.from = today; state.to = today; }
+  else if (r === "7") { state.from = addDays(today, -6); state.to = today; }
+  else if (r === "30") { state.from = addDays(today, -29); state.to = today; }
+  else if (r === "all") { state.from = LAUNCH; state.to = today; }
+  else { state.from = from; state.to = to; }
+  if (state.from > state.to) { const x = state.from; state.from = state.to; state.to = x; }
+  $$("#range .seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.r === r)));
+  $("#dFrom").value = state.from; $("#dTo").value = state.to;
+  $("#dFrom").max = today; $("#dTo").max = today;
+}
+$$("#range .seg button").forEach(b => b.addEventListener("click", () => { setRange(b.dataset.r); loadStats(); }));
+["#dFrom", "#dTo"].forEach(s => $(s).addEventListener("change", () => {
+  if (!$("#dFrom").value || !$("#dTo").value) return;
+  setRange("custom", $("#dFrom").value, $("#dTo").value); loadStats();
+}));
+$$("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.t)));
+function go(t, keepFocus) {
+  state.tab = t;
+  $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === t)));
+  try { history.replaceState(null, "", "#" + t); } catch (e) {}
+  render();
+  if (!keepFocus) $("#main").focus({preventScroll: true});
+  if ((t === "manage") && !state.articles) loadArticles();
+  if (t === "log") loadLog();
+}
+
+async function loadStats() {
+  const main = $("#main");
+  main.classList.add("loading");
+  try {
+    state.stats = await rpc("poll_admin_stats", {p_token: S.token, p_from: state.from, p_to: state.to});
+    state.loadedAt = new Date();
+    render();
+  } catch (e) {
+    if (S) { main.innerHTML = '<div class="panel"><p class="msg err">' + esc(e.message) + '</p><button class="btn" type="button" id="retry">Try again</button></div>'; $("#retry").onclick = loadStats; }
+  } finally {
+    main.classList.remove("loading");
+  }
+}
+async function loadArticles() {
+  try { state.articles = await rpc("poll_admin_articles", {p_token: S.token}); if (state.tab === "manage") render(); }
+  catch (e) { if (S && state.tab === "manage") $("#main").innerHTML = '<div class="panel"><p class="msg err">' + esc(e.message) + "</p></div>"; }
+}
+async function loadLog() {
+  try { state.log = await rpc("poll_admin_audit", {p_token: S.token, p_limit: 300}); if (state.tab === "log") render(); }
+  catch (e) { if (S && state.tab === "log") $("#main").innerHTML = '<div class="panel"><p class="msg err">' + esc(e.message) + "</p></div>"; }
+}
+
+/* ---------- pieces ---------- */
+function rangeText() {
+  const s = state.stats;
+  const f = s ? s.from : state.from, t = s ? s.to : state.to;
+  return f === t ? niceDay(f, true) : niceDay(f, true) + " to " + niceDay(t, true);
+}
+function head(title, sub) {
+  return '<div class="head"><div><h2>' + esc(title) + "</h2>" + (sub ? "<p>" + sub + "</p>" : "") + '</div><div class="stamp">' +
+    (state.loadedAt ? "Updated " + esc(state.loadedAt.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit", timeZone: TZ})) + " Nigeria time" : "") +
+    ' <button class="btn sm" type="button" data-refresh>Refresh</button></div></div>';
+}
+function kpi(label, value, def, key) {
+  return '<div class="kpi' + (key ? " key" : "") + '"><div class="l">' + esc(label) + '</div><div class="v">' + value + '</div><div class="d">' + esc(def) + "</div></div>";
+}
+function hbars(rows, opts) {
+  opts = opts || {};
+  const max = Math.max(1, ...rows.map(r => r.value));
+  if (!rows.length || rows.every(r => !r.value)) return '<p class="empty">' + esc(opts.empty || "Nothing recorded in this period yet.") + "</p>";
+  return '<div class="hbars' + (opts.cls ? " " + opts.cls : "") + '">' + rows.map(r =>
+    '<div class="hb"><span class="t" title="' + esc(r.label) + '">' + esc(r.label) + '</span><span class="track" aria-hidden="true"><span class="fill' + (r.dark ? " dark" : "") + '" style="width:' + (r.value / max * 100).toFixed(2) + '%"></span></span><span class="num"><b>' + fmt(r.value) + "</b>" + (r.extra ? " " + r.extra : "") + "</span></div>").join("") + "</div>";
+}
+function table(cols, rows, empty) {
+  if (!rows.length) return '<p class="empty">' + esc(empty || "Nothing recorded in this period yet.") + "</p>";
+  return '<div class="scroll"><table><thead><tr>' + cols.map(c => '<th' + (c.n ? ' class="n"' : "") + ' scope="col">' + esc(c.h) + "</th>").join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + cols.map(c => "<td" + (c.n ? ' class="n"' : "") + ">" + (c.html ? c.v(r) : esc(c.v(r))) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+}
+/* A daily bar chart: one measure, one axis, drawn at its own width. */
+function barChart(id, series, label) {
+  return '<div class="chart" id="' + id + '" data-series="' + esc(JSON.stringify(series)) + '" data-label="' + esc(label) + '" role="img" aria-label="' + esc(label + " per day") + '"></div>' +
+    '<details class="nums"><summary>See the numbers</summary>' + table([{h: "Day", v: r => niceDay(r[0], true)}, {h: label, n: 1, v: r => fmt(r[1])}], series.slice().reverse()) + "</details>";
+}
+function drawCharts() {
+  $$(".chart[data-series]").forEach(el => {
+    const series = JSON.parse(el.dataset.series), label = el.dataset.label;
+    const draw = () => {
+      const W = el.clientWidth || 600, H = el.clientHeight || 220, L = 40, R = 8, T = 10, B = 26;
+      const max = Math.max(1, ...series.map(s => s[1]));
+      const step = Math.pow(10, Math.floor(Math.log10(Math.max(1, max / 4))));
+      const nice = [1, 2, 2.5, 5, 10].map(m => m * step).find(m => max / m <= 4) || step * 10;
+      const top = Math.max(nice * Math.ceil(max / nice), 1);
+      const n = series.length, cw = (W - L - R) / n, bw = Math.max(1, Math.min(36, cw - 2));
+      const y = v => T + (H - T - B) * (1 - v / top);
+      let s = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true">';
+      for (let g = 0; g <= top; g += nice) s += '<line class="gl" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (y(g) + 4) + '" text-anchor="end">' + fmt(g) + "</text>";
+      const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L) / 64))));
+      series.forEach((d, i) => {
+        const x = L + i * cw + (cw - bw) / 2, h = Math.max(0, y(0) - y(d[1]));
+        if (d[1] > 0) {
+          const r = Math.min(4, bw / 2, h);
+          s += '<path class="b" data-i="' + i + '" d="M' + x + "," + y(0) + "V" + (y(d[1]) + r) + "Q" + x + "," + y(d[1]) + " " + (x + r) + "," + y(d[1]) + "H" + (x + bw - r) + "Q" + (x + bw) + "," + y(d[1]) + " " + (x + bw) + "," + (y(d[1]) + r) + "V" + y(0) + 'Z"/>';
+        }
+        s += '<rect class="hit" data-i="' + i + '" x="' + (L + i * cw) + '" y="' + T + '" width="' + cw + '" height="' + (H - T - B) + '"/>';
+        if (i % every === 0) s += '<text class="ax" x="' + (L + i * cw + cw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(niceDay(d[0])) + "</text>";
+      });
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#bdb8ae"/></svg><div class="tip" hidden></div>';
+      el.innerHTML = s;
+      const tip = $(".tip", el);
+      $$(".hit", el).forEach(h => {
+        const show = () => {
+          const i = +h.dataset.i, d = series[i];
+          tip.innerHTML = "<b>" + esc(niceDay(d[0], true)) + "</b><br>" + fmt(d[1]) + " " + esc(label.toLowerCase());
+          tip.style.left = (L + i * cw + cw / 2) + "px"; tip.style.top = y(d[1]) + "px"; tip.hidden = false;
+          $$(".b", el).forEach(b => b.classList.toggle("on", b.dataset.i === h.dataset.i));
+        };
+        h.addEventListener("mouseenter", show); h.addEventListener("click", show);
+        h.addEventListener("mouseleave", () => { tip.hidden = true; $$(".b", el).forEach(b => b.classList.remove("on")); });
+      });
+    };
+    draw();
+    if (window.ResizeObserver) { const ro = new ResizeObserver(draw); ro.observe(el); }
+  });
+}
+
+/* ---------- views ---------- */
+function vOverview(s) {
+  const t = s.totals;
+  const daily = s.daily || [];
+  return head("Overview", "Live site only. " + esc(rangeText()) + ".") +
+    '<div class="kpis">' +
+    kpi("Poll page visits", fmt(t.page_visits), "Times /poll was opened") +
+    kpi("Unique visitors", fmt(t.visitor_days), "Different visitors each day, added up") +
+    kpi("Article reads", fmt(t.article_reads), "Read to the question, 10 seconds or more") +
+    kpi("Polls started", fmt(t.vote_starts), "Voting form opened") +
+    kpi("Completed votes", fmt(t.votes), "From the votes table. Test votes left out.", true) +
+    kpi("Visit to vote", pct(t.sessions_voted, t.visits), "Visits that ended with a completed vote") +
+    "</div>" +
+    '<div class="grid2"><section class="panel"><h3>Poll page visits per day</h3><p class="sub">Every time /poll was opened on the live site.</p>' + barChart("cVisits", daily.map(d => [d.day, d.page_visits]), "Visits") + "</section>" +
+    '<section class="panel"><h3>Completed votes per day</h3><p class="sub">Counted from the votes table, on the day each vote was first cast.</p>' + barChart("cVotes", daily.map(d => [d.day, d.votes]), "Votes") + "</section></div>" +
+    '<section class="panel"><h3>Does the article lead to votes?</h3><p class="sub">Visits that ended with a vote, split by whether the visitor pressed the article button first.</p>' +
+    hbars([
+      {label: "After the article button", value: t.votes_after_article},
+      {label: "Straight to the poll", value: t.votes_direct, dark: true}
+    ], {empty: "No votes followed through yet in this period."}) +
+    '<p class="note"><b>Why the vote figures differ slightly.</b> "Completed votes" comes from the votes table and is the official count. The split above follows visits, so it leaves out anyone whose browser blocks the page notes. ' +
+    "In this period: " + fmt(t.votes) + " votes in the votes table, " + fmt(t.sessions_voted) + " visits seen ending in a vote.</p></section>";
+}
+function vArticles(s) {
+  const arts = s.articles || [];
+  const rows = arts.map(a => Object.assign({}, a, {readRate: a.views ? a.reads / a.views : 0, ctaRate: a.views ? a.ctas / a.views : 0}));
+  const dailyFor = slug => {
+    const m = {};
+    (s.articles_daily || []).forEach(r => { if (r.article === slug) m[r.day] = r.views; });
+    return (s.daily || []).map(d => [d.day, m[d.day] || 0]);
+  };
+  const top = rows[0];
+  return head("Articles", "How each article is read, and whether it leads people to the poll. " + esc(rangeText()) + ".") +
+    '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' +
+    kpi("Article views", fmt(s.totals.article_views), "Times an article was shown") +
+    kpi("Engaged reads", fmt(s.totals.article_reads), "Read to the question, 10 seconds or more") +
+    kpi("Button presses", fmt(s.totals.article_ctas), "Take part in the poll, from the article", true) +
+    kpi("Closed", fmt(s.totals.article_closes), "Closed with the X or Escape") + "</div>" +
+    '<section class="panel"><h3>Compare articles</h3><p class="sub">Rates are out of the article\'s views.</p>' +
+    table([
+      {h: "Article", html: 1, v: r => esc(r.headline || r.slug) + (r.featured ? ' <span class="chip feat">Featured</span>' : "")},
+      {h: "Views", n: 1, v: r => fmt(r.views)},
+      {h: "Engaged reads", n: 1, v: r => fmt(r.reads) + " (" + pct(r.reads, r.views) + ")"},
+      {h: "Button presses", n: 1, v: r => fmt(r.ctas) + " (" + pct(r.ctas, r.views) + ")"},
+      {h: "Closed", n: 1, v: r => fmt(r.closes)},
+      {h: "Votes after it", n: 1, v: r => fmt(r.votes_after)}
+    ], rows, "No article has been viewed in this period yet.") + "</section>" +
+    (rows.length ? '<section class="panel"><h3>Button press rate by article</h3><p class="sub">Share of views where the visitor pressed the button to take part.</p>' +
+      hbars(rows.map(r => ({label: r.headline || r.slug, value: Math.round(r.ctaRate * 1000) / 10, extra: "%"}))).replace(/<b>([\d.,]+)<\/b> %/g, "<b>$1%</b>") + "</section>" : "") +
+    (top ? '<section class="panel"><h3>Views per day: ' + esc(top.headline || top.slug) + '</h3><p class="sub">The most viewed article in this period.</p>' + barChart("cArt", dailyFor(top.slug), "Views") + "</section>" : "");
+}
+function vPoll(s) {
+  const t = s.totals;
+  const els = (s.elections || []).filter(e => e.votes || e.starts);
+  const states = (s.states || []).slice().sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
+  const withVotes = states.filter(x => x.votes);
+  const srcVotes = (s.sources || []).filter(x => x.voted).map(x => ({label: SOURCE[x.source] || x.source, value: x.voted}));
+  return head("Poll", "Participation in the Nigeria 2027 Poll. " + esc(rangeText()) + ".") +
+    '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' +
+    kpi("Completed votes", fmt(t.votes), "Valid votes in the votes table, live run", true) +
+    kpi("Corrections", fmt(t.corrections), "Votes changed by their voter. Not extra votes.") +
+    kpi("Form completion", pct(t.sessions_voted, t.sessions_started), "Visits that opened the form and finished") +
+    kpi("Already voted", fmt(t.vote_already), "Told they had voted on that device") + "</div>" +
+    '<section class="panel"><h3>Completed votes per day</h3><p class="sub">From the votes table.</p>' + barChart("cPollVotes", (s.daily || []).map(d => [d.day, d.votes]), "Votes") + "</section>" +
+    '<section class="panel"><h3>By election</h3><p class="sub">"Completed votes" is the official count. The other columns follow the voting form on screen.</p>' +
+    table([
+      {h: "Election", v: r => ELECTION[r.id] || r.name},
+      {h: "Form opened", n: 1, v: r => fmt(r.starts)},
+      {h: "Reached last step", n: 1, v: r => fmt(r.reviews)},
+      {h: "Thank-you screen", n: 1, v: r => fmt(r.success_seen)},
+      {h: "Completed votes", n: 1, v: r => fmt(r.votes)}
+    ], els, "No votes or form openings in this period yet.") + "</section>" +
+    '<div class="grid2"><section class="panel"><h3>Where votes came from</h3><p class="sub">States, using each vote\'s latest place (after any correction).</p>' +
+    hbars(withVotes.map(x => ({label: x.name, value: x.votes})), {empty: "No votes in this period yet."}) +
+    (s.votes_no_place ? '<p class="note">' + fmt(s.votes_no_place) + " vote(s) could not be matched to a state.</p>" : "") +
+    (withVotes.length ? '<p class="note">' + fmt(withVotes.length) + " of " + fmt(states.length) + " states have votes in this period.</p>" : "") + "</section>" +
+    '<section class="panel"><h3>How voters arrived</h3><p class="sub">Visits that ended in a vote, by where the visit came from.</p>' +
+    hbars(srcVotes.sort((a, b) => b.value - a.value), {empty: "No votes followed through yet in this period."}) + "</section></div>";
+}
+function vJourney(s) {
+  const f = s.funnel || [];
+  /* Visitors can skip steps (many open the poll from a shared link and never
+     see the homepage or the article), so each step is shown as a share of
+     the step it follows from, not of the bar above it. */
+  const by = k => (f.find(x => x.key === k) || {visits: 0}).visits;
+  const base = {ribbon: ["home", "of homepage visits"], article: ["page", "of poll page visits"], cta: ["article", "of articles opened"], start: ["page", "of poll page visits"], voted: ["start", "of forms opened"]};
+  const rows = f.map(st => {
+    const b = base[st.key];
+    return {label: st.label, value: st.visits, extra: b && by(b[0]) ? '<span class="drop">' + pct(st.visits, by(b[0])) + " " + b[1] + "</span>" : ""};
+  });
+  const P = s.paths || {}, a = P.article_first || {}, d = P.straight_to_poll || {};
+  const path = (title, x) => '<div class="path"><h4>' + esc(title) + "</h4><dl><dt>Visits</dt><dd>" + fmt(x.visits) + "</dd><dt>Opened the voting form</dt><dd>" + fmt(x.started) + "</dd><dt>Completed a vote</dt><dd>" + fmt(x.voted) + "</dd><dt>Visit to vote</dt><dd>" + pct(x.voted, x.visits) + "</dd></dl></div>";
+  return head("Journey", "Where visitors go, and where they leave. Each step counts visits (one browser tab). " + esc(rangeText()) + ".") +
+    '<section class="panel"><h3>From the homepage to a vote</h3><p class="sub">Not every visitor takes every step: many open the poll from a shared link and never see the homepage or the article.</p>' +
+    hbars(rows, {cls: "funnel", empty: "No visits in this period yet."}) + "</section>" +
+    '<section class="panel"><h3>Two ways to the poll</h3><p class="sub">Visits that pressed the article button, against visits that went to the poll without it.</p><div class="paths">' +
+    path("Through the article", a) + path("Straight to the poll", d) + "</div>" +
+    '<p class="note">A visit counts as "through the article" when the article button was pressed before the vote, in the same browser tab.</p></section>';
+}
+function vTraffic(s) {
+  const src = (s.sources || []);
+  const total = src.reduce((n, x) => n + x.visits, 0);
+  return head("Traffic", "Where visits came from, and on what devices. Homepage and poll page visits. " + esc(rangeText()) + ".") +
+    '<div class="grid2"><section class="panel"><h3>Sources</h3><p class="sub">Worked out when the visit began.</p>' +
+    table([
+      {h: "Source", v: r => SOURCE[r.source] || r.source},
+      {h: "Visits", n: 1, v: r => fmt(r.visits) + " (" + pct(r.visits, total) + ")"},
+      {h: "Ended in a vote", n: 1, v: r => fmt(r.voted)}
+    ], src, "No visits in this period yet.") + "</section>" +
+    '<section class="panel"><h3>Devices</h3><p class="sub">Phone, tablet or computer.</p>' +
+    hbars((s.devices || []).map(x => ({label: DEVICE[x.device] || x.device, value: x.visits, extra: '<span class="drop">' + fmt(x.voted) + " voted</span>"})), {empty: "No visits in this period yet."}) + "</section></div>" +
+    '<section class="panel"><h3>Websites and apps that sent visitors</h3><p class="sub">Search, social and other sites, by name only. Full addresses are never recorded. "Tagged link" means the shared link ended in ?utm_source=...</p>' +
+    table([{h: "Website or app", v: r => hostName(r.host)}, {h: "Type", v: r => SOURCE[r.source] || r.source}, {h: "Visits", n: 1, v: r => fmt(r.visits)}], s.ref_hosts || [], "No other websites sent visitors in this period.") +
+    '<p class="note">WhatsApp and some other apps do not say where a visitor came from, so an untagged link shared there shows as "Direct or app link". Share links ending in <code>?utm_source=whatsapp</code> (or facebook, instagram, x, linkedin, tiktok, telegram, youtube) and those visits show here by app name.</p></section>';
+}
+function vDefs() {
+  const d = (k, v) => "<dt>" + esc(k) + "</dt><dd>" + v + "</dd>";
+  return '<div class="head"><div><h2>How figures work</h2><p>What each figure means, and what cannot be measured.</p></div></div>' +
+    '<section class="panel"><h3>Definitions</h3><dl class="defs">' +
+    d("Poll page visits", "Each time dataleadafrica.com/poll is opened or reloaded on the live site.") +
+    d("Unique visitors", "Different visitors in a day, worked out from a one-day code that cannot identify anyone and changes every day. Over several days, the daily figures are added up, so one person who comes back on three days counts three times.") +
+    d("Visits", "One browser tab, from the moment it opens the homepage or the poll until it is closed. Used for the journey and the rates.") +
+    d("Homepage visits", "The homepage shown while the poll ribbon is up.") +
+    d("Ribbon clicks", "Poll page visits that came through the homepage ribbon.") +
+    d("Article views", "Each time an article is shown, including after coming back to it.") +
+    d("Engaged reads", "The closing question was on screen and the article had been open for at least 10 seconds.") +
+    d("Button presses", "\"Take part in the Nigeria 2027 Poll\" pressed at the end of the article.") +
+    d("Polls started", "The first step of the voting form was shown for a new vote. Counted again if the form is closed and opened again.") +
+    d("Completed votes", "Valid votes in the votes table, live run only, counted once on the day first cast. This is the official count. Test votes are left out.") +
+    d("Corrections", "Votes changed by their voter. A correction replaces the earlier choice and is not an extra vote.") +
+    d("Visit to vote", "Visits that ended on the thank-you screen, out of all poll page visits.") +
+    d("Form completion", "Visits that reached the thank-you screen, out of visits that opened the voting form.") +
+    "</dl></section>" +
+    '<section class="panel"><h3>What cannot be measured</h3><dl class="defs">' +
+    d("Before 15 December 2026", "Visits were not recorded before the page notes went live.") +
+    d("Blocked notes", "People whose browser or ad blocker stops the page notes are missing from visits and the journey. Their votes are still counted in Completed votes.") +
+    d("Phone then laptop", "Someone who reads on one device and votes on another shows up as two separate visits.") +
+    d("Shared networks", "Two people on the same network with the same browser type may count as one unique visitor.") +
+    d("Location of visitors", "Visits carry no location. Where votes came from is taken from the votes themselves.") +
+    d("Preview and test pages", "Visits on test copies of the site are left out of every figure.") +
+    "</dl></section>";
+}
+
+/* ---------- manage articles ---------- */
+function statusChip(a) {
+  if (a.live) return '<span class="chip live">Live</span>';
+  if (a.scheduled) return '<span class="chip sched">Scheduled ' + esc(niceTime(a.publish_at)) + "</span>";
+  if (a.status === "unpublished") return '<span class="chip off">Unpublished</span>';
+  return '<span class="chip draft">Draft</span>';
+}
+function vManage() {
+  if (state.editing) return vEditor();
+  const list = state.articles;
+  if (!list) return head("Manage articles", "Loading the articles.") + '<p class="empty">Loading.</p>';
+  const live = list.filter(a => a.live);
+  const onPage = live.find(a => a.featured) || live.slice().sort((a, b) => String(b.publish_at).localeCompare(String(a.publish_at)))[0];
+  return '<div class="head"><div><h2>Manage articles</h2><p>' + (onPage ? "Showing on /poll now: <b>" + esc(onPage.headline) + "</b>" : "No article is live, so /poll opens straight on the poll.") + '</p></div><div class="row"><button class="btn pri" type="button" data-new>New article</button></div></div>' +
+    '<div class="alist">' + (list.length ? list.map(a =>
+      '<div class="arow"><div><h4>' + esc(a.headline) + '</h4><div class="meta">' + statusChip(a) + (a.featured ? ' <span class="chip feat">Featured</span>' : "") +
+      " <span>Last change " + esc(niceTime(a.updated_at)) + (a.updated_by ? " by " + esc(a.updated_by) : "") + "</span></div></div>" +
+      '<div class="acts"><button class="btn sm" type="button" data-edit="' + a.id + '">Edit</button>' +
+      (a.status === "published" && !a.featured ? '<button class="btn sm" type="button" data-feature="' + a.id + '">Make featured</button>' : "") +
+      (a.status !== "published" ? '<button class="btn sm pri" type="button" data-publish="' + a.id + '">Publish now</button>' : '<button class="btn sm warn" type="button" data-unpublish="' + a.id + '">Unpublish</button>') +
+      "</div></div>").join("") : '<p class="empty">No articles yet.</p>') + "</div>" +
+    '<p class="msg" id="mMsg" role="status"></p>' +
+    '<p class="note"><b>Which article shows on /poll?</b> The featured article, once it is live. If the featured one is scheduled for later or unpublished, the newest live article shows instead. If none is live, /poll opens straight on the poll.</p>';
+}
+function slugify(s) {
+  return String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70).replace(/-+$/g, "") || "article";
+}
+function splitHeadline(t) {
+  const parts = (String(t || "").match(/[^.?!]+[.?!]+["'’”]?|[^.?!]+$/g) || []).map(p => p.trim()).filter(Boolean);
+  if (parts.length < 2) return "<span>" + esc(t) + "</span>";
+  return parts.map((p, i) => "<span" + (i === parts.length - 1 ? ' class="q"' : "") + ">" + esc(p) + "</span>").join(" ");
+}
+function vEditor() {
+  const a = state.editing;
+  const isNew = !a.id;
+  const nowIso = lagosDate(new Date());
+  return '<div class="head"><div><h2>' + (isNew ? "New article" : "Edit article") + "</h2><p>" + (isNew ? "Saved as a draft. Nothing appears on the site until you publish it." : statusChip(a) + (a.featured ? ' <span class="chip feat">Featured</span>' : "")) + '</p></div><div class="row"><button class="btn" type="button" data-back>Back to the list</button></div></div>' +
+    '<div class="editor"><form id="ed" class="panel" novalidate>' +
+    (a.live ? '<p class="warnbox">This article is live. Changes appear on /poll as soon as you save them.</p>' : "") +
+    '<label class="f">Headline<span class="h">Each sentence shows on its own line. The last one shows in orange.</span><input type="text" name="headline" maxlength="200" required value="' + esc(a.headline) + '"></label>' +
+    '<label class="f">Article text<span class="h">Leave an empty line between paragraphs.</span><textarea name="body" rows="12" required>' + esc((a.body || []).join("\n\n")) + "</textarea></label>" +
+    '<label class="f">Closing question<span class="h">Shown in the dark box under the article.</span><input type="text" name="prompt" maxlength="300" value="' + esc(a.prompt) + '"></label>' +
+    '<label class="f">Button text<input type="text" name="cta_label" maxlength="80" value="' + esc(a.cta_label || "TAKE PART IN THE NIGERIA 2027 POLL") + '"></label>' +
+    '<details id="edMore"' + (state.moreOpen || a.intro || a.cta_lead || a.category ? " open" : "") + '><summary style="cursor:pointer;font-weight:600;font-size:14px;margin:0 0 12px">More options</summary>' +
+    '<label class="f">Short introduction (optional)<span class="h">Shown under the headline.</span><textarea name="intro" rows="3" maxlength="400">' + esc(a.intro) + "</textarea></label>" +
+    '<label class="f">Line above the button (optional)<input type="text" name="cta_lead" maxlength="200" value="' + esc(a.cta_lead) + '"></label>' +
+    '<label class="f">Category (optional, not shown on the page)<input type="text" name="category" maxlength="60" value="' + esc(a.category) + '"></label>' +
+    '<label class="f">Web name<span class="h">Used to tell articles apart in the figures. Lower-case letters, numbers and hyphens.</span><input type="text" name="slug" maxlength="80" value="' + esc(a.slug || "") + '"' + (isNew ? ' data-auto="1"' : "") + "></label></details>" +
+    '<div class="row end" style="margin-top:6px"><button class="btn dark" type="submit">' + (isNew ? "Save draft" : "Save changes") + "</button></div>" +
+    (isNew ? "" :
+      '<div class="sched">' +
+      (a.status !== "published" || a.scheduled ? '<button class="btn pri" type="button" data-pub-now>Publish now</button>' : "") +
+      '<div><label for="edAt">' + (a.scheduled ? "Change the date" : a.live ? "Republish at" : "Or schedule for") + ' (Nigeria time)</label><br><input type="datetime-local" id="edAt" min="' + nowIso + 'T00:00"></div><button class="btn" type="button" data-pub-at>Schedule</button>' +
+      (a.status === "published" && !a.featured ? '<button class="btn" type="button" data-feature="' + a.id + '">Make featured</button>' : "") +
+      (a.status === "published" ? '<button class="btn warn" type="button" data-unpublish="' + a.id + '">Unpublish</button>' : "") +
+      "</div>") +
+    '<p class="msg" id="edMsg" role="status"></p></form>' +
+    '<aside class="preview" aria-label="Preview"><p class="pl">Preview, as on /poll</p><div id="pv"></div></aside></div>';
+}
+function readForm() {
+  const f = $("#ed");
+  const v = n => (f.elements[n] ? f.elements[n].value : "").trim();
+  return {
+    id: state.editing.id || null,
+    headline: v("headline"),
+    body: v("body").split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean),
+    prompt: v("prompt"), cta_label: v("cta_label"), intro: v("intro"), cta_lead: v("cta_lead"), category: v("category"),
+    slug: v("slug") || slugify(v("headline"))
+  };
+}
+function renderPreview() {
+  const a = readForm();
+  $("#pv").innerHTML = "<h1>" + splitHeadline(a.headline || "Headline") + "</h1>" + (a.intro ? "<p><em>" + esc(a.intro) + "</em></p>" : "") +
+    (a.body.length ? a.body.map(p => "<p>" + esc(p) + "</p>").join("") : '<p style="color:#999">The article text will show here.</p>') +
+    (a.prompt ? '<div class="ask">' + esc(a.prompt) + "</div>" : "") + (a.cta_lead ? "<p><b>" + esc(a.cta_lead) + "</b></p>" : "") +
+    '<span class="cta">' + esc(a.cta_label || "TAKE PART IN THE NIGERIA 2027 POLL") + " &rarr;</span>";
+}
+function edMsg(text, ok) { const m = $("#edMsg") || $("#mMsg"); if (m) { m.textContent = text; m.className = "msg " + (ok ? "ok" : "err"); } }
+function validate(a) {
+  if (a.headline.length < 5) return "Please write a headline.";
+  if (!a.body.length) return "Please write the article text.";
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.slug) || a.slug.length < 3) return "The web name must be at least 3 lower-case letters, numbers and hyphens.";
+  return "";
+}
+async function act(fn, args, done) {
+  try {
+    const r = await rpc(fn, Object.assign({p_token: S.token}, args));
+    await loadArticles();
+    if (done) done(r);
+  } catch (e) { edMsg(e.message, false); }
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (!b || !S) return;
+  if (b.hasAttribute("data-refresh")) { if (state.tab === "manage") loadArticles(); else if (state.tab === "log") loadLog(); else loadStats(); return; }
+  if (b.hasAttribute("data-new")) { state.moreOpen = false; state.editing = {headline: "", body: [], prompt: "", cta_label: "TAKE PART IN THE NIGERIA 2027 POLL", intro: "", cta_lead: "", category: "", slug: ""}; render(); return; }
+  if (b.hasAttribute("data-back")) { state.editing = null; state.moreOpen = false; render(); return; }
+  if (b.dataset.edit) { state.editing = Object.assign({}, state.articles.find(a => String(a.id) === b.dataset.edit)); render(); return; }
+  const id = +(b.dataset.publish || b.dataset.unpublish || b.dataset.feature || (state.editing && state.editing.id) || 0);
+  const after = r => { if (state.editing) state.editing = Object.assign({}, r); render(); edMsg(b.dataset.okmsg || "Done.", true); };
+  if (b.dataset.publish || b.hasAttribute("data-pub-now")) {
+    ask("Publish this article now?", "If it is the featured article, or the newest live one, it appears on /poll straight away.", "Publish now").then(yes => {
+      if (yes) { b.dataset.okmsg = "Published."; act("poll_admin_article_publish", {p_id: id, p_at: null}, after); }
+    });
+    return;
+  }
+  if (b.hasAttribute("data-pub-at")) {
+    const v = $("#edAt").value;
+    if (!v) { edMsg("Please choose a date and time.", false); return; }
+    const at = new Date(v + ":00+01:00");
+    if (isNaN(at) || at < new Date()) { edMsg("Please choose a time in the future.", false); return; }
+    b.dataset.okmsg = "Scheduled for " + niceTime(at.toISOString()) + " Nigeria time.";
+    act("poll_admin_article_publish", {p_id: id, p_at: at.toISOString()}, after); return;
+  }
+  if (b.dataset.unpublish) {
+    ask("Unpublish this article?", "It comes off /poll straight away. Nothing is deleted, and you can publish it again later.", "Unpublish", true).then(yes => {
+      if (yes) { b.dataset.okmsg = "Unpublished."; act("poll_admin_article_unpublish", {p_id: id}, after); }
+    });
+    return;
+  }
+  if (b.dataset.feature) { b.dataset.okmsg = "This is now the featured article."; act("poll_admin_article_feature", {p_id: id}, after); return; }
+});
+/* A small question box on the page itself (browser pop-ups are easy to
+   click through, and some browsers block them). */
+function ask(title, text, yesLabel, danger) {
+  return new Promise(done => {
+    const back = document.createElement("div");
+    back.className = "confirm";
+    back.innerHTML = '<div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askD"><h3 id="askT">' + esc(title) + '</h3><p id="askD">' + esc(text) +
+      '</p><div class="row end"><button type="button" class="btn" data-ask="no">Cancel</button><button type="button" class="btn ' + (danger ? "warn" : "pri") + '" data-ask="yes">' + esc(yesLabel) + "</button></div></div>";
+    const last = document.activeElement;
+    const close = v => { back.remove(); document.removeEventListener("keydown", key, true); try { last && last.focus(); } catch (e) {} done(v); };
+    const key = ev => { if (ev.key === "Escape") { ev.preventDefault(); close(false); } };
+    back.addEventListener("click", ev => {
+      const t = ev.target.closest("[data-ask]");
+      if (t) close(t.dataset.ask === "yes"); else if (ev.target === back) close(false);
+    });
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(back);
+    $('[data-ask="yes"]', back).focus();
+  });
+}
+document.addEventListener("toggle", ev => {
+  if (ev.target.id === "edMore") state.moreOpen = ev.target.open;
+}, true);
+document.addEventListener("input", ev => {
+  if (!ev.target.closest("#ed")) return;
+  const f = $("#ed");
+  if (ev.target.name === "headline" && f.elements.slug.dataset.auto) f.elements.slug.value = slugify(ev.target.value);
+  if (ev.target.name === "slug") delete f.elements.slug.dataset.auto;
+  renderPreview();
+});
+document.addEventListener("submit", async ev => {
+  if (ev.target.id !== "ed") return;
+  ev.preventDefault();
+  const a = readForm(), problem = validate(a);
+  if (problem) { edMsg(problem, false); return; }
+  const btn = ev.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  try {
+    const r = await rpc("poll_admin_article_save", {p_token: S.token, p_article: a});
+    const wasNew = !state.editing.id;
+    state.editing = Object.assign({}, r);
+    await loadArticles();
+    render();
+    edMsg(wasNew ? "Draft saved. Publish it when it is ready." : r.live ? "Saved. The change is live on /poll." : "Saved.", true);
+  } catch (e) { edMsg(e.message, false); }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- change log ---------- */
+function vLog() {
+  const l = state.log;
+  return '<div class="head"><div><h2>Change log</h2><p>Every sign-in and article change, newest first. It cannot be edited or deleted.</p></div><div class="stamp"><button class="btn sm" type="button" data-refresh>Refresh</button></div></div>' +
+    '<section class="panel">' + (l ? table([
+      {h: "When (Nigeria time)", v: r => niceTime(r.at)},
+      {h: "Who", v: r => r.actor},
+      {h: "What", v: r => String(r.action || "").replace(/^./, c => c.toUpperCase())},
+      {h: "Article", v: r => r.target || ""},
+      {h: "Detail", v: r => r.detail || ""}
+    ], l, "Nothing yet.") : '<p class="empty">Loading.</p>') + "</section>";
+}
+
+/* ---------- render ---------- */
+function render() {
+  const main = $("#main"), s = state.stats, t = state.tab;
+  let h;
+  if (t === "manage") h = vManage();
+  else if (t === "log") h = vLog();
+  else if (t === "defs") h = vDefs();
+  else if (!s) h = '<p class="empty">Loading the figures.</p>';
+  else h = {overview: vOverview, articles: vArticles, poll: vPoll, journey: vJourney, traffic: vTraffic}[t](s);
+  main.innerHTML = h;
+  drawCharts();
+  if ($("#ed")) renderPreview();
+}
+function start() {
+  $("#signin").hidden = true;
+  $("#app").hidden = false;
+  $("#whoName").textContent = "Signed in as " + S.name;
+  const tab = (location.hash || "").slice(1);
+  setRange("all");
+  go(["overview", "articles", "poll", "journey", "traffic", "manage", "log", "defs"].indexOf(tab) >= 0 ? tab : "overview", true);
+  loadStats();
+}
+if (S) start(); else showSignIn();
+setInterval(() => { if (S && !document.hidden && ["overview", "articles", "poll", "journey", "traffic"].indexOf(state.tab) >= 0) loadStats(); }, 5 * 60 * 1000);
+}
+</script>
+</body>
+</html>

@@ -661,6 +661,12 @@ html,body{height:100%;overflow:hidden}
 @media (max-width:860px){.sq-tease{position:absolute;top:0;right:0;width:auto;max-width:190px;gap:2px;padding:8px 11px 8px 13px;box-shadow:0 5px 14px rgba(24,24,27,.16)}.sq-tease::before{width:3px}.sq-go{font-size:12.5px}}
 .sq-x{flex:none;background:#fff}
 @media (min-width:861px){.rail-min .sq-tease{display:none}}
+.sq-dek{margin:22px 0 0;font-size:19px;line-height:1.6;color:var(--sq-ink2)}
+.sq-lead{margin:0 0 16px;font-size:19px;font-weight:700;line-height:1.45;color:var(--sq-ink)}
+@media (max-width:700px){.sq-dek{font-size:17px}.sq-lead{font-size:17.5px}}
+.sq-wait{margin:12vh 0 0;font-size:15px;color:var(--sq-ink3,#77736b);animation:sqWait 1.2s ease-in-out infinite alternate}
+@keyframes sqWait{from{opacity:.35}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sq-wait{animation:none}}
 </style>
 </head>
 <body>
@@ -755,34 +761,18 @@ html,body{height:100%;overflow:hidden}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
   </header>
-  <article class="sq-body" id="sqBody"></article>
+  <article class="sq-body" id="sqBody"><p class="sq-wait" role="status">Loading the article&hellip;</p></article>
 </div>
-<script type="application/json" id="square-data">{"articles":[
- {
-  "slug": "you-voted-for-them",
-  "status": "published",
-  "featured": true,
-  "published_at": "2026-12-15",
-  "category": "",
-  "headline": "You Voted for Them. They Failed You. Why Are You Defending Them?",
-  "intro": "",
-  "body": [
-   "You have every right to support a political party. But does that support mean you must defend every decision it makes?",
-   "Think about it. When public services fall short, promises remain unfulfilled or the issues affecting your daily life persist, what matters more: the party you support or the results it delivers?",
-   "Political loyalty should never mean abandoning critical thinking. You can support a party and still question its decisions. You can acknowledge its achievements without ignoring its shortcomings.",
-   "Your vote is an expression of your choice, not a permanent obligation to defend that choice."
-  ],
-  "prompt": "So, what matters most when deciding who deserves your vote?",
-  "cta_lead": "",
-  "cta_label": "TAKE PART IN THE NIGERIA 2027 POLL"
- }
-]}</script>
 <script>(function() {
  "use strict";
  /* dataleadafrica.com/poll opens on the article; the poll is shown when the
     visitor presses the button at the end or closes the article. Links that
     end in #poll (the homepage ribbon), #correct=... (the confirmation email)
     or #app (skip link) open the poll straight away.
+    The article comes from the database (poll_article_current), so it can be
+    changed from the dashboard at /staff/poll. If there is no live article, or
+    the database cannot be reached within 4 seconds, the page simply shows the
+    poll.
     This script never reads or sends a vote. Its button opens the poll's own
     "Cast your vote" form. */
  var root = document.documentElement;
@@ -798,23 +788,6 @@ html,body{height:100%;overflow:hidden}
   });
  }
 
- function today() {
-  var d = new Date();
-  return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
- }
-
- /* The featured article among those published and already due, otherwise
-    the newest published one. */
- function pick(list) {
-  var now = today();
-  var live = (list || []).filter(function(a) {
-   return a && a.status === "published" && (!a.published_at || a.published_at <= now);
-  });
-  live.sort(function(x, y) {
-   return (y.published_at || "").localeCompare(x.published_at || "");
-  });
-  return live.filter(function(a) { return a.featured; })[0] || live[0] || null;
- }
  function headline(text) {
   /* Each sentence on its own line; the last one, the question, in orange. */
   var parts = (String(text || "").match(/[^.?!]+[.?!]+["’”]?|[^.?!]+$/g) || []).map(function(p) {
@@ -828,6 +801,7 @@ html,body{height:100%;overflow:hidden}
 
  function render(a) {
   var h = '<h1 class="sq-h" id="sqH" tabindex="-1">' + headline(a.headline) + "</h1>";
+  if (a.intro) h += '<p class="sq-dek">' + esc(a.intro) + "</p>";
   h += '<div class="sq-text">';
   (a.body || []).forEach(function(p) {
    p = String(p || "").trim();
@@ -835,7 +809,7 @@ html,body{height:100%;overflow:hidden}
   });
   h += "</div>";
   if (a.prompt) h += '<div class="sq-ask"><p>' + esc(a.prompt) + "</p></div>";
-  h += '<div class="sq-end"><button type="button" class="sq-cta" id="sqVote"><span>' + esc(a.cta_label || "TAKE PART IN THE NIGERIA 2027 POLL") +
+  h += '<div class="sq-end">' + (a.cta_lead ? '<p class="sq-lead">' + esc(a.cta_lead) + "</p>" : "") + '<button type="button" class="sq-cta" id="sqVote"><span>' + esc(a.cta_label || "TAKE PART IN THE NIGERIA 2027 POLL") +
    '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>';
   body.innerHTML = h;
  }
@@ -848,21 +822,14 @@ html,body{height:100%;overflow:hidden}
   } catch (e) {}
  }
 
- var article = null;
- try {
-  article = pick(JSON.parse(document.getElementById("square-data").textContent).articles);
- } catch (e) {}
- if (!article) {
-  /* Nothing published: the page is just the poll, as before. */
-  root.classList.remove("sq-on");
-  if (back) back.hidden = true;
-  return;
- }
- render(article);
+ var API = "https://zndjhvcqrgusorflnkxd.supabase.co";
+ var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpuZGpodmNxcmd1c29yZmxua3hkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ4MTI3NTEsImV4cCI6MjEwMDM4ODc1MX0.jgl7vnGsqWcN7TYplyyPOYlo2v_jlaA1SYhCqb0Qh9U";
+ var article = null, ready = false;
  var logo = document.querySelector(".brand img");
  if (logo) document.getElementById("sqLogo").src = logo.src;
-
- var artTitle = article.headline + " | Nigeria 2027 Poll | Data-Lead Africa";
+ function artTitle() {
+  return article.headline + " | Nigeria 2027 Poll | Data-Lead Africa";
+ }
  var pollTitle = null, leaveTimer = null;
  function reduce() {
   return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -897,7 +864,7 @@ html,body{height:100%;overflow:hidden}
   setInert(true);
   emit("article_view", via);
   box.scrollTop = 0;
-  if (pollTitle !== null) document.title = artTitle;
+  if (pollTitle !== null) document.title = artTitle();
   if (focus) {
    var hd = document.getElementById("sqH");
    if (hd) hd.focus({preventScroll: true});
@@ -924,6 +891,13 @@ html,body{height:100%;overflow:hidden}
  function sync() {
   if (wantsPoll()) showPoll(false); else if (!articleShown()) showArticle(true, "back");
  }
+
+ function init(a) {
+ article = a;
+ ready = true;
+ render(a);
+ if (back) back.hidden = false;
+ if (pollTitle !== null && articleShown()) document.title = artTitle();
 
  /* The button at the end of the article: show the poll and open the form.
     The address becomes /poll#poll, so the browser's Back button returns to
@@ -955,16 +929,56 @@ html,body{height:100%;overflow:hidden}
   }
  }, true);
 
- if (articleShown()) {
-  setInert(true);
-  emit("article_view", "load");
+ if (articleShown()) emit("article_view", "load");
  }
+
+ /* No live article, or the database did not answer: show the poll. */
+ function noArticle() {
+  ready = true;
+  window.dlpollNoArticle = true;
+  if (back) back.hidden = true;
+  setInert(false);
+  root.classList.remove("sq-on", "sq-leaving");
+ }
+
+ /* "Read the article" appears once there is an article to show. */
+ if (back) back.hidden = true;
+ /* While the article loads, the poll stays hidden behind the article page. */
+ if (root.classList.contains("sq-on")) setInert(true);
  /* The poll sets its own page title as it starts; keep it for when the poll
     is shown, and use the article's title while the article is showing. */
  document.addEventListener("DOMContentLoaded", function() {
   pollTitle = document.title;
-  if (articleShown()) document.title = artTitle;
+  if (ready && article && articleShown()) document.title = artTitle();
  });
+
+ var settled = false;
+ var timer = setTimeout(function() {
+  if (!settled) { settled = true; noArticle(); }
+ }, 4000);
+ try {
+  fetch(API + "/rest/v1/rpc/poll_article_current", {
+   method: "POST",
+   headers: {"Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY},
+   body: "{}"
+  }).then(function(r) {
+   return r.ok ? r.json() : null;
+  }).then(function(a) {
+   if (settled) return;
+   settled = true;
+   clearTimeout(timer);
+   if (a && a.headline && a.body && a.body.length) init(a); else noArticle();
+  }, function() {
+   if (settled) return;
+   settled = true;
+   clearTimeout(timer);
+   noArticle();
+  });
+ } catch (e) {
+  settled = true;
+  clearTimeout(timer);
+  noArticle();
+ }
 })();</script>
 
 <div class="mobile-cta" id="mobileCta">
@@ -3724,10 +3738,16 @@ html,body{height:100%;overflow:hidden}
   try { refHost = document.referrer ? new window.URL(document.referrer).hostname.toLowerCase() : ""; } catch (e) {}
   var SOCIAL = /(^|\.)(facebook\.com|fb\.com|fb\.me|instagram\.com|t\.co|twitter\.com|x\.com|linkedin\.com|lnkd\.in|whatsapp\.com|wa\.me|tiktok\.com|youtube\.com|youtu\.be|telegram\.org|t\.me|threads\.net|snapchat\.com)$/;
   var SEARCH = /(^|\.)(google\.[a-z.]+|bing\.com|yahoo\.com|duckduckgo\.com|yandex\.[a-z.]+|baidu\.com|ecosia\.org|search\.brave\.com)$/;
-  var source, keepHost = false, utm = (q.utm_source || "").toLowerCase();
+  var source, keepHost = false, tagApp = null, utm = (q.utm_source || "").toLowerCase();
   if (q.from === "home") source = "dla_home";
   else if (root.getAttribute("data-dl-from") === "email" || /^#correct=/.test(location.hash)) source = "email";
-  else if (/whatsapp|facebook|twitter|instagram|linkedin|tiktok|telegram|youtube|^x$|^fb$|^ig$/.test(utm)) source = "social";
+  else if (/whatsapp|facebook|twitter|instagram|linkedin|tiktok|telegram|youtube|^x$|^fb$|^ig$/.test(utm)) {
+   /* A tagged link (?utm_source=whatsapp): keep which app it names, as one
+      plain word, so the dashboard can show WhatsApp, Facebook and so on. */
+   source = "social";
+   tagApp = /whatsapp/.test(utm) ? "whatsapp" : /facebook|^fb$/.test(utm) ? "facebook" : /instagram|^ig$/.test(utm) ? "instagram" :
+    /twitter|^x$/.test(utm) ? "x" : /linkedin/.test(utm) ? "linkedin" : /tiktok/.test(utm) ? "tiktok" : /telegram/.test(utm) ? "telegram" : "youtube";
+  }
   else if (/mail/.test(utm)) source = "email";
   else if (!refHost) source = "direct";
   else if (/(^|\.)dataleadafrica\.com$/.test(refHost)) source = "dla_site";
@@ -3743,7 +3763,7 @@ html,body{height:100%;overflow:hidden}
   var articleFirst = root.classList.contains("sq-on");
   send("poll_page_view", {
    source: source,
-   ref_host: keepHost ? refHost : null,
+   ref_host: tagApp || (keepHost ? refHost : null),
    detail: articleFirst ? "article" : source === "email" ? "correction" : "poll"
   });
   if (!articleFirst) send("poll_view", {detail: source === "email" ? "correction" : "direct"});
@@ -3790,7 +3810,7 @@ html,body{height:100%;overflow:hidden}
   new MutationObserver(function() {
    var now = root.classList.contains("sq-on") && !root.classList.contains("sq-leaving");
    if (wasArticle && !now) {
-    var how = lastAction === "article_cta" ? "article_button" : lastAction === "article_close" ? "article_close" : "back";
+    var how = window.dlpollNoArticle ? "no_article" : lastAction === "article_cta" ? "article_button" : lastAction === "article_close" ? "article_close" : "back";
     send("poll_view", {detail: how});
    }
    wasArticle = now;
