@@ -161,5 +161,16 @@ export const OutIcon = ({ className }: P) =>
     className,
   );
 
+/** A door with an arrow leaving it: sign out. */
+export const SignOutIcon = ({ className }: P) =>
+  box(
+    <>
+      <path d="M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5" />
+      <path d="M10 8l-4 4 4 4" />
+      <path d="M6 12h10" />
+    </>,
+    className,
+  );
+
 export const DownIcon = ({ className }: P) =>
   box(<path d="M12 4v12M7 11l5 5 5-5M4 20h16" />, className);

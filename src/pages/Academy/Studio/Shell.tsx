@@ -16,11 +16,13 @@ import {
   PopIcon,
   PulseIcon,
   SearchIcon,
+  SignOutIcon,
   SlidersIcon,
   UsersIcon,
 } from "./Icons";
 import CommandBar from "./CommandBar";
 import { routes } from "../../routes";
+import { signOut } from "../../../lib/academy";
 import type { Role } from "../../../lib/studio";
 
 // The control room's frame: the top bar, the rail, the phone tabs and
@@ -118,6 +120,19 @@ export default function Shell({ role, name, counts = {}, children }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  // SIGN OUT IS IN THE TOP BAR, at every width, because the top bar is
+  // the one part of the control room that is always on screen: the rail
+  // goes below 1100 and the name beside the avatar goes below 760. On a
+  // phone it becomes a round button with the same icon, like the search.
+  // signOut() never throws (it reports errors instead), so the person is
+  // always taken to the sign in page, even if the network drops halfway.
+  async function onSignOut() {
+    setLeaving(true);
+    await signOut();
+    navigate(routes.academySignIn, { replace: true });
+  }
 
   const isAdmin = role === "admin";
   const items = useMemo(() => ITEMS.filter((i) => isAdmin || !i.adminOnly), [isAdmin]);
@@ -186,15 +201,31 @@ export default function Shell({ role, name, counts = {}, children }: Props) {
           </button>
 
           <div className="stu__me">
-            <Link className="stu__chip" to={routes.academy}>
+            <Link
+              className="stu__chip"
+              to={routes.academy}
+              aria-label="View the Academy"
+              title="View the Academy"
+            >
               <OutIcon />
-              View the Academy
+              <span>View the Academy</span>
             </Link>
             <span className="stu__av">{initials || "DL"}</span>
             <div>
               <b>{name || "Signed in"}</b>
               <small>{isAdmin ? "Administrator" : "Facilitator"}</small>
             </div>
+            <button
+              type="button"
+              className="stu__out"
+              onClick={onSignOut}
+              disabled={leaving}
+              aria-label={leaving ? "Signing out" : "Sign out"}
+              title="Sign out"
+            >
+              <SignOutIcon />
+              <span>{leaving ? "Signing out" : "Sign out"}</span>
+            </button>
           </div>
         </div>
 
