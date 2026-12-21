@@ -752,8 +752,8 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
     <div id="ts-gap"></div>
 
     <div class="card hidden" id="ts-xd-card">
-      <h3>Your extra hours this month</h3>
-      <p class="cardsub">Hours beyond the normal day, or on a weekend or holiday, and whether each is approved for pay.</p>
+      <h3>Your hours: changes and extra hours</h3>
+      <p class="cardsub">Any day whose hours your manager changed, and any hours beyond the normal day, or on a weekend or holiday, with whether each is approved for pay.</p>
       <div id="ts-xd"></div>
     </div>
 
@@ -4010,14 +4010,23 @@ async function rvXdSet(i, el){
 }
 async function tsExtra(){
   const card = $("ts-xd-card"), wrap = $("ts-xd"); if(!wrap || !PROFILE) return;
-  const { data, error } = await db.rpc("extra_days", { p_staff: PROFILE.id, p_year: TS_YEAR, p_month: TS_MONTH });
-  if(error || !data || !data.length){ card.classList.add("hidden"); return; }
+  const [xr, ar] = await Promise.all([
+    db.rpc("extra_days", { p_staff: PROFILE.id, p_year: TS_YEAR, p_month: TS_MONTH }),
+    db.rpc("day_adjustments", { p_staff: PROFILE.id, p_year: TS_YEAR, p_month: TS_MONTH })
+  ]);
+  const xs = (!xr.error && xr.data) || [], adj = (!ar.error && ar.data) || [];
+  if(!xs.length && !adj.length){ card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
-  wrap.innerHTML = data.map(x => '<div class="xd-row"><span class="t"><b>' + xdLabel(x) + '</b><span>' + esc(xdWhat(x)) + '</span>' +
-      (x.refused ? '<span class="no">' + (x.refused_by ? esc(x.refused_by.split(" ")[0]) + ': ' : '') + esc(x.reason || "") + '</span>' : '') + '</span>' +
-    (x.refused ? '<span class="xd-pill no">Not approved for pay</span>'
-      : Number(x.extra_hours) > 0 ? '<span class="xd-pill ok">' + Number(x.extra_hours) + 'h to be paid</span>'
-      : '<span class="xd-pill no">Not paid: no overtime approved</span>') + '</div>').join("");
+  wrap.innerHTML =
+    adj.map(a => '<div class="xd-row"><span class="t"><b>' + xdLabel(a) + '</b>' +
+        '<span class="no">Hours changed from ' + Number(a.logged_hours) + 'h to ' + Number(a.hours) + 'h' +
+        (a.adjusted_by ? ' by ' + esc(a.adjusted_by.split(" ")[0]) : '') + (a.reason ? ': ' + esc(a.reason) : '') + '</span></span>' +
+      '<span class="xd-pill no">Changed</span></div>').join("") +
+    xs.map(x => '<div class="xd-row"><span class="t"><b>' + xdLabel(x) + '</b><span>' + esc(xdWhat(x)) + '</span>' +
+        (x.refused ? '<span class="no">' + (x.refused_by ? esc(x.refused_by.split(" ")[0]) + ': ' : '') + esc(x.reason || "") + '</span>' : '') + '</span>' +
+      (x.refused ? '<span class="xd-pill no">Not approved for pay</span>'
+        : Number(x.extra_hours) > 0 ? '<span class="xd-pill ok">' + Number(x.extra_hours) + 'h to be paid</span>'
+        : '<span class="xd-pill no">Not paid: no overtime approved</span>') + '</div>').join("");
 }
 window.rvXdSet = rvXdSet;
 

@@ -528,6 +528,9 @@ body.sv-open{overflow:hidden}
 .ts-row .det{flex-basis:100%;margin-left:30px}
 .ts-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .ts-tools input[type=text]{flex:1;min-width:200px}
+.daybtn.hrs{margin-left:4px;padding:0 5px;font-size:11px;line-height:1.4;opacity:.7}
+.dayrow em.lr.adj{color:var(--amber,#9a5b00)}
+.dayrow em.lr.no{color:var(--red)}
 .xd-row{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
 .xd-row:last-child{border-bottom:none}
 .xd-row .t{flex:1;min-width:0}
@@ -2851,13 +2854,20 @@ async function pMonth(id, Y, M){
   const lastD = new Date(Y, M, 0).getDate();
   const last  = Y + "-" + String(M).padStart(2,"0") + "-" + lastD;
 
-  const [dRes, lRes, hRes, nRes, mRes] = await Promise.all([
+  const [dRes, lRes, hRes, nRes, mRes, aRes, xRes] = await Promise.all([
     db.rpc("staff_month", { p_staff: id, p_year: Y, p_month: M }),
     db.rpc("staff_leave_days", { p_staff: id, p_from: first, p_to: last }),
     db.from("public_holidays").select("*").gte("holiday", first).lte("holiday", last),
     db.rpc("day_notes", { p_staff: id, p_from: first, p_to: last }),
-    db.rpc("paid_day_marks_for", { p_staff: id, p_year: Y, p_month: M })
+    db.rpc("paid_day_marks_for", { p_staff: id, p_year: Y, p_month: M }),
+    db.rpc("day_adjustments", { p_staff: id, p_year: Y, p_month: M }),
+    db.rpc("extra_days", { p_staff: id, p_year: Y, p_month: M })
   ]);
+  // hours changed by a manager, and extra hours day by day (extras: the panel works without them)
+  const ADJ = {}, XTRA = {};
+  if(!aRes.error) (aRes.data || []).forEach(a => ADJ[a.work_date] = a);
+  if(!xRes.error) (xRes.data || []).forEach(x => XTRA[x.work_date] = x);
+  PM_CTX = { id, Y, M, XTRA };
   if(oops("Their month", dRes.error) || oops("Their leave", lRes.error) || oops("Holidays", hRes.error)) return;
   // Notes are an extra, not a reason to fail the whole panel.
   if(nRes.error) console.warn("day_notes:", nRes.error.message);
@@ -2877,12 +2887,13 @@ async function pMonth(id, Y, M){
   let html = "", rows = "", logged = 0, flagged = 0, working = 0, gaps = 0, hours = 0;
   for(let d = 1; d <= lastD; d++){
     const dt = new Date(Y, M-1, d), w = dt.getDay();
-    if(w === 0 || w === 6) continue;
     const i = Y + "-" + String(M).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    const wknd = (w === 0 || w === 6);
+    if(wknd && !DAYS[i]) continue;                 // a weekend shows only when something was logged on it
     const hol = HOL[i], lev = LEAVE[i], rec = DAYS[i];
-    if(!hol) working++;
+    if(!hol && !wknd) working++;
     if(rec){ logged++; hours += Number(rec.hours || 0); if(rec.ai_flag) flagged++; }
-    if(!hol && !lev && !rec && i <= todayISO) gaps++;
+    if(!hol && !lev && !rec && !wknd && i <= todayISO) gaps++;
     let cls = "shell";
     if(hol) cls += " hol"; else if(lev) cls += " leave"; else if(rec) cls += " on";
     if(rec && rec.ai_flag) cls += " flag";
@@ -2900,8 +2911,17 @@ async function pMonth(id, Y, M){
     } else if(lev){
       rcls += " off"; hcell = "\u2014"; acell = "On leave: " + esc(lev.label || "leave");
     } else if(rec){
-      hcell = Number(rec.hours) + "h";
+      hcell = Number(rec.hours) + 'h<button class="daybtn hrs" title="Change the hours" onclick="adjHours(\'' + i + '\',' + Number(rec.hours) + ')">\u270E</button>';
       acell = rec.activity ? esc(rec.activity) : '<em style="color:var(--faint)">Left blank</em>';
+      const adj = ADJ[i];
+      if(adj) acell += '<em class="lr adj">Changed from ' + Number(adj.logged_hours) + 'h to ' + Number(adj.hours) + 'h' +
+                       (adj.adjusted_by ? ' by ' + esc(adj.adjusted_by) : '') + (adj.reason ? ': ' + esc(adj.reason) : '') + '</em>';
+      const xt = XTRA[i];
+      if(xt && (Number(xt.extra_hours) > 0 || xt.refused)){
+        payTick = '<label class="paytick" title="Pay the extra hours of this day"><input type="checkbox"' + (xt.refused ? '' : ' checked') +
+          ' onchange="dayExtraSet(\'' + i + '\', this)"><span>pay ' + Number(xt.extra_hours) + 'h extra</span></label>';
+        if(xt.refused) acell += '<em class="lr no">Extra hours not approved for pay' + (xt.refused_by ? ' by ' + esc(xt.refused_by) : '') + ': ' + esc(xt.reason || '') + '</em>';
+      }
       if(rec.kind && rec.kind !== "normal") acell += ' <span class="tag month">' + esc(String(rec.kind).replace(/_/g," ")) + '</span>';
       if(rec.provisional) acell += ' <span class="tag acting">planned, not yet worked</span>';
       if(rec.late_reason) acell += '<em class="lr">Filed late: ' + esc(rec.late_reason) + '</em>';
@@ -3978,6 +3998,42 @@ function pOtDays(y, m, b){
   xdRender(id, P.id, y, m, () => { pOvertime(P.id); if(typeof pMonth === "function") pMonth(P.id, P_Y, P_M).catch(() => {}); });
 }
 window.pOtDays = pOtDays;
+
+// ---- change the hours of a day; untick a day's extra hours (Day by day, on a person's page) ----
+let PM_CTX = null;
+async function adjHours(iso, hours){
+  if(!PM_CTX) return;
+  const d = new Date(iso + "T00:00:00"), lab = DOWFULL[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()];
+  const std = d.getDay() === 5 ? 5 : (d.getDay() === 0 || d.getDay() === 6) ? 0 : 7;
+  const a = prompt("Hours for " + lab + " (logged now: " + hours + "h" + (std ? "; a normal " + DOWFULL[d.getDay()] + " is " + std + "h" : "") + "):", String(std || hours));
+  if(a === null) return;
+  const h = parseFloat(a);
+  if(!(h >= 0.5 && h <= 24)){ toast("Hours must be between 0.5 and 24."); return; }
+  if(h === hours){ return; }
+  const why = prompt("Why? They will see this on their timesheet:", d.getDay() === 5 ? "Friday is 9am to 2pm: 5 hours" : "");
+  if(why === null) return;
+  if(!why.trim()){ toast("A reason is needed."); return; }
+  const { data, error } = await db.rpc("admin_adjust_day", { p_staff: PM_CTX.id, p_date: iso, p_hours: h, p_reason: why.trim() });
+  if(error){ toast("Not changed. " + error.message); return; }
+  toast(lab + " changed to " + h + "h." + (data && data.recomputed ? " Pay recalculated." : ""));
+  await pMonth(PM_CTX.id, PM_CTX.Y, PM_CTX.M);
+  if(typeof pOvertime === "function" && P) pOvertime(P.id);
+}
+async function dayExtraSet(iso, el){
+  if(!PM_CTX) return;
+  const d = new Date(iso + "T00:00:00"), lab = DOWFULL[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()];
+  const pay = el.checked; let reason = null;
+  if(!pay){
+    reason = prompt("Leave the extra hours of " + lab + " out of pay. They will see your reason on their timesheet:", "");
+    if(reason === null || !reason.trim()){ el.checked = true; if(reason !== null) toast("A reason is needed."); return; }
+  } else if(!confirm("Pay the extra hours of " + lab + " again?")){ el.checked = false; return; }
+  const { data, error } = await db.rpc("set_extra_day", { p_staff: PM_CTX.id, p_date: iso, p_pay: pay, p_reason: reason });
+  if(error){ el.checked = !pay; toast("Not changed. " + error.message); return; }
+  toast((pay ? "Extra hours for " + lab + " will be paid." : "Extra hours for " + lab + " left out of pay.") + (data && data.recomputed ? " Pay recalculated." : ""));
+  await pMonth(PM_CTX.id, PM_CTX.Y, PM_CTX.M);
+  if(typeof pOvertime === "function" && P) pOvertime(P.id);
+}
+window.adjHours = adjHours; window.dayExtraSet = dayExtraSet;
 
 // ---- extra hours, day by day: untick a day to leave its extra hours out of pay ----
 const XD = {};
