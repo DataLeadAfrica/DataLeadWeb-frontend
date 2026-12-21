@@ -493,6 +493,13 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 .hq-act button{font-size:13px;padding:8px 12px}
 .hq-small{font-size:12px;color:var(--muted);margin-top:8px}
 .hq a{color:var(--clr-orange);font-weight:600}
+/* ---------- a month sent back ---------- */
+.ret-card{border:1.5px solid var(--amber-line);background:var(--amber-bg);border-radius:16px;padding:16px 18px;margin:0 0 14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ret-card .ey{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.ret-card h3{margin:2px 0 4px;font-size:17px}
+.ret-card p{margin:0;font-size:13.5px;color:var(--clr-gray);line-height:1.5}
+.ret-card q{font-style:italic}
+.ret-card button{white-space:nowrap}
 /* ---------- 13th month ---------- */
 .tm-card{border-color:var(--clr-orange-medium)}
 .tm-card h3{margin-bottom:4px}
@@ -612,6 +619,7 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 
   <section id="v-home">
     <div id="nudge"></div>
+    <div id="ret-home"></div>
 
     <section class="hero">
       <div class="hero-head">
@@ -1747,6 +1755,7 @@ async function enterApp(){
   loadMinis(); loadWaiting(); checkPayday(); loadGoals();
   lvpHome();                // the leave bars: yours, and your team's
   tmHome().catch(e => console.warn("13th month:", e));
+  retHome().catch(e => console.warn("returned months:", e));
   loadMyDiscipline();       // the red banner, if anything is open
 
   // Load the approvals queue for everybody. The three views behind it
@@ -1959,7 +1968,7 @@ async function loadPolicies(){
 // ============================================================
 const NOW = new Date();
 let TS_YEAR = NOW.getFullYear(), TS_MONTH = NOW.getMonth() + 1;
-let DAYS = {}, HOLIDAYS = {}, LEAVE = {}, NOTES = {}, WORKING_DAYS = 0, SUB_STATUS = "draft", editing = null;
+let DAYS = {}, HOLIDAYS = {}, LEAVE = {}, NOTES = {}, WORKING_DAYS = 0, SUB_STATUS = "draft", SUB_NOTE = "", editing = null;
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DOW = ["Mon","Tue","Wed","Thu","Fri"];
 
@@ -2032,6 +2041,7 @@ async function loadTimesheet(){
     if(sb.error) throw new Error("Submission: " + sb.error.message);
     const sub = sb.data;
     SUB_STATUS = (sub && sub.status) ? sub.status : "draft";
+    SUB_NOTE = (sub && sub.manager_note) ? sub.manager_note : "";
     if(sub){
       set("rp1", sub.report_summary); set("rp2", sub.report_achievements);
       set("rp3", sub.report_challenges); set("rp4", sub.report_next);
@@ -2065,9 +2075,9 @@ function renderLock(sub){
   const locked = ["submitted","manager_approved","director_approved"].includes(SUB_STATUS);
   const box = $("ts-locked");
   if(SUB_STATUS === "returned"){
-    box.innerHTML = '<div class="alert warn"><b>Returned for a change</b>' +
-      esc(sub && sub.manager_note ? sub.manager_note : "Your manager asked for an update.") +
-      ' You can edit and resubmit.</div>';
+    box.innerHTML = '<div class="alert warn"><b>Sent back to you for a change</b>' +
+      (sub && sub.manager_note ? '\u201c' + esc(sub.manager_note) + '\u201d ' : "Your manager asked for an update. ") +
+      'Every day of this month is open for you to correct, including earlier days. Make the change, then tick the box below and send it again.</div>';
   } else if(locked){
     const where = SUB_STATUS === "submitted" ? "with your line manager"
                 : SUB_STATUS === "manager_approved" ? "approved by your manager, awaiting the director"
@@ -2305,6 +2315,9 @@ async function loadWindow(){
 // "open", "late" (allowed but needs a reason), "closed", "plan", "future"
 function dayState(iso){
   if(!WINDOW) return "open";                       // rule unknown, do not block anyone
+  // a month sent back is open to correct, every day of it up to today
+  if(SUB_STATUS === "returned" && iso <= WINDOW.today &&
+     iso.slice(0, 7) === TS_YEAR + "-" + String(TS_MONTH).padStart(2, "0")) return "open";
   if(iso > WINDOW.today){
     if(iso > WINDOW.month_end) return "future";
     if(Array.isArray(WINDOW.plan_days) && !WINDOW.plan_days.includes(iso)) return "future";
@@ -2582,6 +2595,7 @@ async function submitTimesheet(){
     ? "It is with " + (who.full_name||"your line manager").split(" ")[0] + ", and they have been told."
     : "It is with your line manager. You will be told the outcome.");
   await loadTimesheet();
+  retHome().catch(() => {});
 }
 
 // ============================================================
@@ -3329,9 +3343,9 @@ function renderNow(){
     st = { ey:"With your line manager", h:monthName + " is with " + mgr,
            p:"Signed and sent. You will be told as soon as it is approved.", done:true };
   } else if(SUB_STATUS === "returned"){
-    st = { ey:"Returned for a change", h:mgr + " sent " + monthName + " back",
-           p:"Have a look at what they asked for, put it right, and send it again.",
-           cta:"See what to change", go:"timesheet" };
+    st = { ey:"Sent back to you", h:mgr + " sent " + monthName + " back",
+           p:(SUB_NOTE ? "\u201c" + SUB_NOTE + "\u201d " : "") + "Put it right and send it again. Every day of the month is open for you to correct.",
+           cta:"Correct and resend", go:"timesheet" };
   } else if(todayHoliday){
     st = { ey:"Today", h:todayHoliday,
            p:"A public holiday. Nothing to log. If you did work today, tap the shell and it pays at the holiday rate.",
@@ -3874,6 +3888,28 @@ async function tmDecide(action){
 }
 window.tmAddRow = tmAddRow; window.tmDelRow = tmDelRow; window.tmCount = tmCount; window.tmSave = tmSave;
 window.openTmReview = openTmReview; window.tmDecide = tmDecide;
+
+// ============================================================
+// A MONTH SENT BACK
+// Any month a manager has returned stays at the top of the home page,
+// with their note, until it is sent again. Whichever month it is.
+// ============================================================
+async function retHome(){
+  const box = $("ret-home"); if(!box) return;
+  const { data, error } = await db.rpc("my_returned_months");
+  if(error || !data || !data.length){ box.innerHTML = ""; return; }
+  box.innerHTML = data.map(r => {
+    const mn = MONTHS[r.month - 1] + " " + r.year;
+    return '<div class="ret-card"><div><div class="ey">Action needed \u00b7 timesheet sent back</div>' +
+      '<h3>Your ' + esc(mn) + ' timesheet was sent back to you</h3>' +
+      '<p>' + (r.returned_by ? esc(r.returned_by.split(" ")[0]) + ' wrote: ' : "") +
+        (r.note ? '<q>' + esc(r.note) + '</q>' : 'Please check it and correct it.') +
+        '<br>It is not paid until it is approved. Every day of ' + esc(MONTHS[r.month - 1]) + ' is open for you to correct; make the change and send it again.</p></div>' +
+      '<button class="btn-primary" onclick="retOpen(' + r.year + ',' + r.month + ')">Correct ' + esc(MONTHS[r.month - 1]) + ' \u2192</button></div>';
+  }).join("");
+}
+function retOpen(y, m){ TS_YEAR = y; TS_MONTH = m; go("timesheet"); }
+window.retOpen = retOpen;
 
 // ---- payday takes the card over, once a month ----
 async function checkPayday(){

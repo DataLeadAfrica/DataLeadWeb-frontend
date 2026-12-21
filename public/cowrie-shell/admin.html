@@ -4143,7 +4143,16 @@ async function pApprove(id, Y, M){
     : '<b style="font-size:14px">' + mn + ' has no approved timesheet</b>' +
       '<p style="color:var(--muted);font-size:13px;margin:4px 0 0">' + (s.status === "returned" ? "It was sent back and not resubmitted. " : "They did not submit one. ") +
       'Payroll pays only an approved month, and only for the days counted. Tick the days they worked, give one reason, and approve. It is recorded as your decision, not their sign-off.</p>';
-  if(!days.length){ box.innerHTML = '<div class="ap-box">' + head + (approved ? '' : '<p style="font-size:13px;margin:8px 0 0">There are no unlogged working days in ' + mn + ' to choose.</p>') + '</div>'; return; }
+  if(!days.length){
+    // every working day is logged: the month can still be approved as it stands
+    box.innerHTML = '<div class="ap-box">' + head + (approved ? '' :
+      '<p style="font-size:13px;margin:8px 0 10px">Every working day of ' + mn + ' is logged (' + AP.logged + ' of ' + AP.wd + ' days). ' +
+        (s.status === "returned" ? 'They have been asked to correct it and send it again, and they can. If you would rather not wait, you can approve it as it is now.' : 'You can approve it as it stands.') + '</p>' +
+      '<div class="fld"><label>Why (kept on record)</label><input id="amw-why" placeholder="Approved as logged; the weekend day was removed in discussion"></div>' +
+      '<div id="amw-msg"></div>' +
+      '<button class="btn-primary" id="amw-btn" onclick="pApproveAsLogged()">Approve ' + mn + ' as logged</button>') + '</div>';
+    return;
+  }
   box.innerHTML = '<div class="ap-box">' + head +
     '<div class="ap-tools"><button type="button" onclick="apAll(true)">Tick all</button><button type="button" onclick="apAll(false)">Clear</button></div>' +
     '<div class="ap-days">' + days.map(d => { const dt = new Date(d.work_date + "T00:00:00");
@@ -4166,6 +4175,18 @@ function apCount(){
   b.textContent = AP.approved ? "Save the days paid" : (n ? "Approve " + AP.mn + " for " + n + " day" + (n === 1 ? "" : "s") : "Tick at least one day");
   b.disabled = !n;
 }
+async function pApproveAsLogged(){
+  const why = val("amw-why"), mn = AP.mn, who = P.display_name || P.full_name;
+  if(!why){ msg("amw-msg","err","A reason is needed","It is the only record of why this month was approved without their sign-off."); return; }
+  if(!confirm("Approve " + mn + " " + AP.Y + " for " + who + " exactly as they logged it?\n\nIt is recorded in your name, not as their sign-off.")) return;
+  btn("amw-btn", true, "Approving");
+  const { error } = await db.rpc("admin_approve_unsubmitted_month", { p_staff:P.id, p_year:AP.Y, p_month:AP.M, p_reason:why });
+  btn("amw-btn", false, "Approve " + mn + " as logged");
+  if(error){ msg("amw-msg","err","Not approved", error.message); return; }
+  toast(mn + " approved as logged. Finance can now run " + mn + " payroll for them.");
+  await Promise.all([ pMonth(P.id, AP.Y, AP.M), pApprove(P.id, AP.Y, AP.M) ]);
+}
+window.pApproveAsLogged = pApproveAsLogged;
 async function pApproveDays(){
   const why = val("amw-why"), picked = apPicked(), mn = AP.mn;
   if(!picked.length){ msg("amw-msg","err","No days ticked","Tick the days they worked."); return; }
