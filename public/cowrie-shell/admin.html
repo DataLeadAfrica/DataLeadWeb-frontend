@@ -4039,21 +4039,25 @@ async function adTs(){
   const left = r => ["exited","resigned","terminated"].includes(r.employment_status);
   box.innerHTML = '<div class="panel"><h3>Timesheets waiting for approval</h3>' +
     '<div class="ps">Tick the ones to approve, then approve them together. This is the final approval, so Finance can pay them. ' +
-    'For a timesheet still with the line manager, it gives both approvals in your name.</div>' +
+    'For a timesheet still with the line manager, it gives both approvals in your name. A month that was sent back is approved as it stands.</div>' +
     '<div style="display:flex;gap:8px;margin:4px 0 6px"><button style="font-size:12px;padding:4px 10px" onclick="tsAll(true)">Tick all</button>' +
       '<button style="font-size:12px;padding:4px 10px" onclick="tsAll(false)">Clear</button></div>' +
     TSW.map((r, i) => {
       const mn = MONTHS[r.month - 1] + " " + r.year;
+      const back = r.status === "returned";
       const stage = r.status === "manager_approved"
         ? '<span class="hd-pill green">Approved by ' + esc(r.manager_name || "line manager") + '</span>'
+        : back ? '<span class="hd-pill red">Sent back by ' + esc(r.manager_name || "a manager") + '</span>'
         : '<span class="hd-pill">With ' + esc(r.line_manager || "line manager") + '</span>';
       const short = Number(r.days_logged) < Number(r.working_days);
-      return '<div class="ts-row"><input type="checkbox" id="tsw-' + i + '" value="' + r.id + '"' + (left(r) ? "" : " checked") + ' onchange="tsCount()">' +
+      return '<div class="ts-row"><input type="checkbox" id="tsw-' + i + '" value="' + r.id + '"' + (left(r) || back ? "" : " checked") + ' onchange="tsCount()">' +
         '<label class="who" for="tsw-' + i + '"><b>' + esc(r.staff) + ' \u00b7 ' + mn + '</b>' +
           '<small>' + (r.department ? esc(r.department) + ' \u00b7 ' : '') + 'sent ' + fmtDate(String(r.signed_at).slice(0,10)) + '</small>' +
           '<small' + (short ? ' class="warn"' : '') + '>' + r.days_logged + ' of ' + r.working_days + ' working days logged' +
             (short ? ' (pay covers only the days logged and any leave)' : '') + '</small>' +
           (Number(r.extra_hours) > 0 ? '<small class="warn">' + Number(r.extra_hours) + ' extra hours will be paid' + (r.weekend_class_days ? ', including a weekend class' : '') + '. You can untick them in their Pay panel.</small>' : '') +
+          (back ? '<small class="warn">Sent back to them' + (r.manager_note ? ': \u201c' + esc(r.manager_note) + '\u201d' : '') +
+                  ' They have not corrected and sent it again. Not ticked; tick it to approve it as it stands now.</small>' : '') +
           (left(r) ? '<small class="warn">They have left. Not ticked; tick it only if this month should still be paid.</small>' : '') +
         '</label>' +
         '<span style="display:flex;gap:6px;align-items:center">' + stage +
@@ -4088,10 +4092,11 @@ async function tsRead(id, i, b){
 async function tsApprove(){
   const ids = tsPicked(); if(!ids.length) return;
   const rows = TSW.filter(r => ids.includes(Number(r.id)));
-  const both = rows.filter(r => r.status === "submitted").length;
+  const both = rows.filter(r => r.status === "submitted").length, backs = rows.filter(r => r.status === "returned");
   if(!confirm("Approve " + ids.length + " timesheet" + (ids.length === 1 ? "" : "s") + "?\n\n" +
               rows.map(r => "\u2022 " + r.staff + ", " + MONTHS[r.month - 1] + " " + r.year).join("\n") +
               (both ? "\n\n" + both + " still with the line manager: they get both approvals, in your name." : "") +
+              (backs.length ? "\n\n" + backs.map(r => r.staff).join(", ") + ": sent back earlier, approved now as it stands, without their correction." : "") +
               "\n\nFinance can then pay them.")) return;
   const label = $("tsw-btn").textContent;
   btn("tsw-btn", true, "Approving");
