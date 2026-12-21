@@ -493,6 +493,18 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 .hq-act button{font-size:13px;padding:8px 12px}
 .hq-small{font-size:12px;color:var(--muted);margin-top:8px}
 .hq a{color:var(--clr-orange);font-weight:600}
+/* ---------- extra hours, day by day ---------- */
+.xd-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.xd-row:last-child{border-bottom:none}
+.xd-row .t{flex:1;min-width:0}
+.xd-row .t b{display:block;font-size:14px}
+.xd-row .t span{display:block;font-size:12.5px;color:var(--muted);line-height:1.45}
+.xd-row .t .no{color:#a33a2c}
+.xd-row label{display:flex;gap:6px;align-items:center;margin:0;font-size:13px;white-space:nowrap;cursor:pointer}
+.xd-row input{width:17px;height:17px;accent-color:var(--clr-orange)}
+.xd-pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.xd-pill.ok{background:var(--green-bg);color:var(--green)}
+.xd-pill.no{background:#fdf0ee;color:#a33a2c}
 /* ---------- a month sent back ---------- */
 .ret-card{border:1.5px solid var(--amber-line);background:var(--amber-bg);border-radius:16px;padding:16px 18px;margin:0 0 14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .ret-card .ey{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);font-weight:600}
@@ -739,6 +751,12 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 
     <div id="ts-gap"></div>
 
+    <div class="card hidden" id="ts-xd-card">
+      <h3>Your extra hours this month</h3>
+      <p class="cardsub">Hours beyond the normal day, or on a weekend or holiday, and whether each is approved for pay.</p>
+      <div id="ts-xd"></div>
+    </div>
+
     <div class="card">
       <h3>Monthly activity report</h3>
       <p class="cardsub">Read by your line manager and kept for donor reporting. The summary is required.</p>
@@ -863,6 +881,12 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
     </div>
 
     <div id="rv-flags"></div>
+
+    <div class="card hidden" id="rv-xd-card">
+      <h3>Extra hours, day by day</h3>
+      <p class="cardsub">Each day with hours beyond the normal day, or on a weekend or holiday. Untick a day to leave its extra hours out of pay; they will see your reason on their timesheet. Their normal hours are not affected.</p>
+      <div id="rv-xd"></div>
+    </div>
 
     <div class="card">
       <h3>The days</h3>
@@ -2056,6 +2080,7 @@ async function loadTimesheet(){
     }
     renderLock(sub);
     renderMonthNav();
+    tsExtra().catch(e => console.warn("extra days:", e));
     buildStrip();
     await refreshHours();
     renderNow();
@@ -2807,6 +2832,7 @@ async function openReview(id){
     $("rv-normal").textContent = Number(hh.normal_hours || 0);
     $("rv-extra").textContent = Number(hh.overtime_hours||0) + Number(hh.weekend_hours||0) + Number(hh.holiday_hours||0);
   }
+  rvExtra(id).catch(e => console.warn("extra days:", e));
 
   const { data: days, error } = await db.rpc("submission_detail", { p_submission_id: id });
   const wrap = $("rv-days");
@@ -3939,6 +3965,61 @@ async function loadOdQueue(){
     (r.line_manager ? ' \u00b7 reports to ' + esc(r.line_manager) : '') + '</span></span></div>').join("");
 }
 window.retOpen = retOpen;
+
+// ============================================================
+// EXTRA HOURS, DAY BY DAY
+// A reviewer can leave one day's extra hours out of pay, with a reason;
+// the person sees it on their timesheet. Normal hours are not affected.
+// ============================================================
+function xdLabel(x){
+  const d = new Date(x.work_date + "T00:00:00");
+  return DOWFULL[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()];
+}
+function xdWhat(x){
+  return Number(x.hours) + "h logged" + (x.kind === "normal" ? " (normal day " + Number(x.normal_day) + "h)" : x.kind === "weekend" ? " on a weekend" : " on a holiday") +
+    " \u00b7 " + Number(x.extra_hours) + "h extra \u00b7 " + x.basis;
+}
+let RV_XD = [];
+async function rvExtra(subId){
+  const card = $("rv-xd-card"), wrap = $("rv-xd"); if(!wrap) return;
+  const { data, error } = await db.rpc("extra_days_sub", { p_submission_id: subId });
+  if(error || !data || !data.length){ card.classList.add("hidden"); return; }
+  RV_XD = data; card.classList.remove("hidden");
+  wrap.innerHTML = data.map((x, i) => '<div class="xd-row"><span class="t"><b>' + xdLabel(x) + '</b>' +
+      '<span>' + esc(xdWhat(x)) + '</span>' + (x.activity ? '<span>' + esc(String(x.activity).slice(0, 160)) + '</span>' : '') +
+      (x.refused ? '<span class="no">Not approved for pay' + (x.refused_by ? ' by ' + esc(x.refused_by) : '') + ': ' + esc(x.reason || "") + '</span>' : '') + '</span>' +
+    (Number(x.extra_hours) > 0 || x.refused
+      ? '<label><input type="checkbox"' + (x.refused ? '' : ' checked') + ' onchange="rvXdSet(' + i + ',this)"> Pay</label>'
+      : '<span class="xd-pill no">Not paid: no overtime approved</span>') + '</div>').join("");
+}
+async function rvXdSet(i, el){
+  const x = RV_XD[i], pay = el.checked; let reason = null;
+  if(!pay){
+    reason = prompt("Leave the extra hours of " + xdLabel(x) + " out of pay. They will see your reason on their timesheet:", "");
+    if(reason === null || !reason.trim()){ el.checked = true; if(reason !== null) toast("A reason is needed."); return; }
+  } else if(!confirm("Pay the extra hours of " + xdLabel(x) + " again?")){ el.checked = false; return; }
+  el.disabled = true;
+  const { error } = await db.rpc("set_extra_day", { p_staff: x.staff_id, p_date: x.work_date, p_pay: pay, p_reason: reason });
+  el.disabled = false;
+  if(error){ el.checked = !pay; toast("Not changed. " + error.message); return; }
+  toast(pay ? "Extra hours for " + xdLabel(x) + " will be paid." : "Extra hours for " + xdLabel(x) + " left out of pay.");
+  const h = await db.rpc("submission_hours", { p_submission_id: RV_SUB });
+  const hh = Array.isArray(h.data) ? h.data[0] : h.data;
+  if(hh) $("rv-extra").textContent = Number(hh.overtime_hours||0) + Number(hh.weekend_hours||0) + Number(hh.holiday_hours||0);
+  rvExtra(RV_SUB);
+}
+async function tsExtra(){
+  const card = $("ts-xd-card"), wrap = $("ts-xd"); if(!wrap || !PROFILE) return;
+  const { data, error } = await db.rpc("extra_days", { p_staff: PROFILE.id, p_year: TS_YEAR, p_month: TS_MONTH });
+  if(error || !data || !data.length){ card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  wrap.innerHTML = data.map(x => '<div class="xd-row"><span class="t"><b>' + xdLabel(x) + '</b><span>' + esc(xdWhat(x)) + '</span>' +
+      (x.refused ? '<span class="no">' + (x.refused_by ? esc(x.refused_by.split(" ")[0]) + ': ' : '') + esc(x.reason || "") + '</span>' : '') + '</span>' +
+    (x.refused ? '<span class="xd-pill no">Not approved for pay</span>'
+      : Number(x.extra_hours) > 0 ? '<span class="xd-pill ok">' + Number(x.extra_hours) + 'h to be paid</span>'
+      : '<span class="xd-pill no">Not paid: no overtime approved</span>') + '</div>').join("");
+}
+window.rvXdSet = rvXdSet;
 
 // ---- payday takes the card over, once a month ----
 async function checkPayday(){

@@ -528,6 +528,14 @@ body.sv-open{overflow:hidden}
 .ts-row .det{flex-basis:100%;margin-left:30px}
 .ts-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .ts-tools input[type=text]{flex:1;min-width:200px}
+.xd-row{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.xd-row:last-child{border-bottom:none}
+.xd-row .t{flex:1;min-width:0}
+.xd-row .t b{display:block;font-size:13px}
+.xd-row .t span{display:block;color:var(--muted);line-height:1.45}
+.xd-row .t .no{color:var(--red)}
+.xd-row label{display:flex;gap:6px;align-items:center;margin:0;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.xd-row input{width:16px;height:16px;accent-color:var(--clr-orange)}
 .ts-day{display:grid;grid-template-columns:110px 50px 1fr;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--line)}
 </style>
 <script src="/cowrie-shell/notice.js" defer></script>
@@ -3941,8 +3949,11 @@ async function pOvertime(id){
       return '<div class="otp-row' + (r.include === false ? " off" : "") + '"><span><b>' + label + '</b><small>' +
           Number(r.hours_logged) + ' extra hours logged · ' + pay + (locked ? " · " + r.line_status : "") + '</small>' +
           (who ? '<small>' + who + '</small>' : "") + '</span>' +
-        '<label title="' + (locked ? "This month is " + r.line_status + "." : "") + '"><input type="checkbox"' + (r.include !== false ? " checked" : "") + (locked ? " disabled" : "") +
-          ' onchange="pOtSet(' + r.year + ',' + r.month + ',this)"> Include</label></div>';
+        '<span style="display:flex;gap:10px;align-items:center">' +
+          (r.year * 100 + r.month >= 202612 ? '<button style="font-size:12px;padding:4px 10px" onclick="pOtDays(' + r.year + ',' + r.month + ',this)">Days</button>' : '') +
+          '<label title="' + (locked ? "This month is " + r.line_status + "." : "") + '"><input type="checkbox"' + (r.include !== false ? " checked" : "") + (locked ? " disabled" : "") +
+          ' onchange="pOtSet(' + r.year + ',' + r.month + ',this)"> Include</label></span></div>' +
+        '<div id="otd-' + r.year + '-' + r.month + '"></div>';
     }).join("") + '</div>';
 }
 async function pOtSet(y, m, el){
@@ -3960,6 +3971,48 @@ async function pOtSet(y, m, el){
   if(typeof pMonth === "function") pMonth(P.id, P_Y, P_M).catch(() => {});
 }
 window.pOtSet = pOtSet;
+function pOtDays(y, m, b){
+  const id = "otd-" + y + "-" + m, slot = $(id); if(!slot) return;
+  if(slot.innerHTML){ slot.innerHTML = ""; b.textContent = "Days"; return; }
+  b.textContent = "Close";
+  xdRender(id, P.id, y, m, () => { pOvertime(P.id); if(typeof pMonth === "function") pMonth(P.id, P_Y, P_M).catch(() => {}); });
+}
+window.pOtDays = pOtDays;
+
+// ---- extra hours, day by day: untick a day to leave its extra hours out of pay ----
+const XD = {};
+function xdLabel(x){ const d = new Date(x.work_date + "T00:00:00"); return DOWFULL[d.getDay()].slice(0,3) + " " + d.getDate() + " " + MONTHS[d.getMonth()].slice(0,3); }
+async function xdRender(slotId, staffId, y, m, after){
+  const slot = $(slotId); if(!slot) return;
+  const { data, error } = await db.rpc("extra_days", { p_staff: staffId, p_year: y, p_month: m });
+  if(error){ slot.innerHTML = '<div class="txt">' + esc(error.message) + '</div>'; return; }
+  XD[slotId] = { rows: data || [], staffId, y, m, after };
+  if(!data || !data.length){ slot.innerHTML = '<div class="txt" style="color:var(--muted);font-size:12.5px">No days with extra hours.</div>'; return; }
+  slot.innerHTML = data.map((x, i) => '<div class="xd-row"><span class="t"><b>' + xdLabel(x) + '</b>' +
+      '<span>' + Number(x.hours) + 'h logged' + (x.kind === "normal" ? ' (normal day ' + Number(x.normal_day) + 'h)' : x.kind === "weekend" ? ' on a weekend' : ' on a holiday') +
+        ' \u00b7 ' + Number(x.extra_hours) + 'h extra \u00b7 ' + esc(x.basis) + '</span>' +
+      (x.activity ? '<span>' + esc(String(x.activity).slice(0, 140)) + '</span>' : '') +
+      (x.refused ? '<span class="no">Not approved for pay' + (x.refused_by ? ' by ' + esc(x.refused_by) : '') + ': ' + esc(x.reason || '') + '</span>' : '') + '</span>' +
+    (Number(x.extra_hours) > 0 || x.refused
+      ? '<label><input type="checkbox"' + (x.refused ? '' : ' checked') + ' onchange="xdSet(\'' + slotId + '\',' + i + ',this)"> Pay</label>'
+      : '<span class="hd-pill red">Not paid</span>') + '</div>').join("");
+}
+async function xdSet(slotId, i, el){
+  const S = XD[slotId]; if(!S) return;
+  const x = S.rows[i], pay = el.checked; let reason = null;
+  if(!pay){
+    reason = prompt("Leave the extra hours of " + xdLabel(x) + " out of pay. They will see your reason on their timesheet:", "");
+    if(reason === null || !reason.trim()){ el.checked = true; if(reason !== null) toast("A reason is needed."); return; }
+  } else if(!confirm("Pay the extra hours of " + xdLabel(x) + " again?")){ el.checked = false; return; }
+  el.disabled = true;
+  const { data, error } = await db.rpc("set_extra_day", { p_staff: S.staffId, p_date: x.work_date, p_pay: pay, p_reason: reason });
+  el.disabled = false;
+  if(error){ el.checked = !pay; toast("Not changed. " + error.message); return; }
+  toast((pay ? "Extra hours for " + xdLabel(x) + " will be paid." : "Extra hours for " + xdLabel(x) + " left out of pay.") + (data && data.recomputed ? " Pay recalculated." : ""));
+  await xdRender(slotId, S.staffId, S.y, S.m, S.after);
+  if(S.after) S.after();
+}
+window.xdSet = xdSet;
 
 // ============================================================
 // THE 13TH MONTH  (Admin home)
@@ -4055,7 +4108,7 @@ async function adTs(){
           '<small>' + (r.department ? esc(r.department) + ' \u00b7 ' : '') + 'sent ' + fmtDate(String(r.signed_at).slice(0,10)) + '</small>' +
           '<small' + (short ? ' class="warn"' : '') + '>' + r.days_logged + ' of ' + r.working_days + ' working days logged' +
             (short ? ' (pay covers only the days logged and any leave)' : '') + '</small>' +
-          (Number(r.extra_hours) > 0 ? '<small class="warn">' + Number(r.extra_hours) + ' extra hours will be paid' + (r.weekend_class_days ? ', including a weekend class' : '') + '. You can untick them in their Pay panel.</small>' : '') +
+          (Number(r.extra_hours) > 0 ? '<small class="warn">' + Number(r.extra_hours) + ' extra hours will be paid' + (r.weekend_class_days ? ', including a weekend class' : '') + '. Open Read to untick any day.</small>' : '') +
           (back ? '<small class="warn">Sent back to them' + (r.manager_note ? ': \u201c' + esc(r.manager_note) + '\u201d' : '') +
                   ' They have not corrected and sent it again. Not ticked; tick it to approve it as it stands now.</small>' : '') +
           (left(r) ? '<small class="warn">They have left. Not ticked; tick it only if this month should still be paid.</small>' : '') +
@@ -4085,9 +4138,15 @@ async function tsRead(id, i, b){
   slot.innerHTML = '<div class="tm13-plan">' +
     (r.report_summary ? '<h5>Their summary of the month</h5><div class="txt">' + esc(r.report_summary) + '</div>' : '') +
     (r.manager_note ? '<h5>Line manager\u2019s note</h5><div class="txt">' + esc(r.manager_note) + '</div>' : '') +
+    '<h5>Extra hours, day by day</h5><div id="tsx-' + i + '"><div class="txt">Loading\u2026</div></div>' +
     '<h5>Days</h5>' + (days.length ? days.map(d => '<div class="ts-day"><span>' + fmtDate(d.work_date) + (d.kind !== "normal" ? ' \u00b7 ' + esc(d.kind) : '') + '</span>' +
         '<span>' + Number(d.hours) + 'h</span><span>' + esc(d.activity || "") + (d.weekend_class ? ' <i>(weekend class: ' + esc(d.weekend_class) + ')</i>' : '') + '</span></div>').join("")
       : '<div class="txt">' + (error ? esc(error.message) : 'No days logged.') + '</div>') + '</div>';
+  xdRender("tsx-" + i, r.staff_id, r.year, r.month, async () => {
+    await adTs();                                         // refresh the "extra hours will be paid" line
+    const again = document.querySelector('#ad-ts [onclick^="tsRead(' + id + ',"]');
+    if(again) again.click();                              // and keep this timesheet open
+  });
 }
 async function tsApprove(){
   const ids = tsPicked(); if(!ids.length) return;
