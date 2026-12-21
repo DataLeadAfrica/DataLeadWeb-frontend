@@ -517,6 +517,18 @@ body.sv-open{overflow:hidden}
 .tm13-plan th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .tm13-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .tm13-act button{font-size:12.5px;padding:6px 12px}
+/* timesheets waiting for approval */
+.ts-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ts-row:last-of-type{border-bottom:none}
+.ts-row > input{width:18px;height:18px;margin-top:3px;accent-color:var(--clr-orange);flex:none}
+.ts-row .who{flex:1;min-width:220px}
+.ts-row .who b{display:block;font-size:14px}
+.ts-row .who small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+.ts-row .warn{color:var(--amber)}
+.ts-row .det{flex-basis:100%;margin-left:30px}
+.ts-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.ts-tools input[type=text]{flex:1;min-width:200px}
+.ts-day{display:grid;grid-template-columns:110px 50px 1fr;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--line)}
 </style>
 <script src="/cowrie-shell/notice.js" defer></script>
 </head>
@@ -680,6 +692,7 @@ body.sv-open{overflow:hidden}
     <div id="ad-loans"></div>
     <div id="ad-leave"></div>
     <div id="ad-holds"></div>
+    <div id="ad-ts"></div>
     <div id="ad-13"></div>
     <div id="ad-od"></div>
     <div id="ad-notice"></div>
@@ -1893,6 +1906,7 @@ async function loadHub(){
   adMoney();   // the money, from the Finance ledger
   adLeave();   // who is on leave, and when they are back
   adHolds();   // indefinite leave, and anyone asking to come back
+  adTs();      // timesheets waiting for approval
   ad13();      // the 13th month plans
   adOverdue(); // months not signed off
   adNotice();  // the notice at the top of everyone's pages
@@ -4005,6 +4019,90 @@ async function ad13Decide(id, action){
   ad13();
 }
 window.ad13Read = ad13Read; window.ad13Decide = ad13Decide;
+
+// ============================================================
+// TIMESHEETS WAITING FOR APPROVAL  (Admin home)
+// Every timesheet still waiting, at either stage. Tick several and
+// approve: that is the final approval, so Finance can pay. A timesheet
+// still with the line manager gets both approvals, in your name.
+// ============================================================
+let TSW = [];
+async function adTs(){
+  const box = $("ad-ts"); if(!box) return;
+  const { data, error } = await db.rpc("admin_timesheets_waiting");
+  if(error){ box.innerHTML = ""; return; }
+  TSW = data || [];
+  if(!TSW.length){
+    box.innerHTML = '<div class="panel"><h3>Timesheets waiting for approval</h3><div class="ps">None. Every timesheet sent has been approved.</div></div>';
+    return;
+  }
+  const left = r => ["exited","resigned","terminated"].includes(r.employment_status);
+  box.innerHTML = '<div class="panel"><h3>Timesheets waiting for approval</h3>' +
+    '<div class="ps">Tick the ones to approve, then approve them together. This is the final approval, so Finance can pay them. ' +
+    'For a timesheet still with the line manager, it gives both approvals in your name.</div>' +
+    '<div style="display:flex;gap:8px;margin:4px 0 6px"><button style="font-size:12px;padding:4px 10px" onclick="tsAll(true)">Tick all</button>' +
+      '<button style="font-size:12px;padding:4px 10px" onclick="tsAll(false)">Clear</button></div>' +
+    TSW.map((r, i) => {
+      const mn = MONTHS[r.month - 1] + " " + r.year;
+      const stage = r.status === "manager_approved"
+        ? '<span class="hd-pill green">Approved by ' + esc(r.manager_name || "line manager") + '</span>'
+        : '<span class="hd-pill">With ' + esc(r.line_manager || "line manager") + '</span>';
+      const short = Number(r.days_logged) < Number(r.working_days);
+      return '<div class="ts-row"><input type="checkbox" id="tsw-' + i + '" value="' + r.id + '"' + (left(r) ? "" : " checked") + ' onchange="tsCount()">' +
+        '<label class="who" for="tsw-' + i + '"><b>' + esc(r.staff) + ' \u00b7 ' + mn + '</b>' +
+          '<small>' + (r.department ? esc(r.department) + ' \u00b7 ' : '') + 'sent ' + fmtDate(String(r.signed_at).slice(0,10)) + '</small>' +
+          '<small' + (short ? ' class="warn"' : '') + '>' + r.days_logged + ' of ' + r.working_days + ' working days logged' +
+            (short ? ' (pay covers only the days logged and any leave)' : '') + '</small>' +
+          (Number(r.extra_hours) > 0 ? '<small class="warn">' + Number(r.extra_hours) + ' extra hours will be paid' + (r.weekend_class_days ? ', including a weekend class' : '') + '. You can untick them in their Pay panel.</small>' : '') +
+          (left(r) ? '<small class="warn">They have left. Not ticked; tick it only if this month should still be paid.</small>' : '') +
+        '</label>' +
+        '<span style="display:flex;gap:6px;align-items:center">' + stage +
+          '<button style="font-size:12px;padding:4px 10px" onclick="tsRead(' + r.id + ',' + i + ',this)">Read</button></span>' +
+        '<div class="det" id="tsd-' + i + '"></div></div>';
+    }).join("") +
+    '<div class="ts-tools"><input type="text" id="tsw-note" placeholder="A note for the record (optional)">' +
+      '<button class="btn-primary" id="tsw-btn" onclick="tsApprove()"></button></div><div id="tsw-msg"></div></div>';
+  tsCount();
+}
+function tsPicked(){ return [...document.querySelectorAll('#ad-ts .ts-row > input:checked')].map(x => Number(x.value)); }
+function tsAll(on){ document.querySelectorAll('#ad-ts .ts-row > input').forEach(x => x.checked = on); tsCount(); }
+function tsCount(){
+  const n = tsPicked().length, b = $("tsw-btn"); if(!b) return;
+  b.textContent = n ? "Approve " + n + " timesheet" + (n === 1 ? "" : "s") : "Tick at least one";
+  b.disabled = !n;
+}
+async function tsRead(id, i, b){
+  const slot = $("tsd-" + i); if(!slot) return;
+  if(slot.innerHTML){ slot.innerHTML = ""; b.textContent = "Read"; return; }
+  b.textContent = "Close";
+  const r = TSW[i];
+  const { data, error } = await db.rpc("submission_detail", { p_submission_id: id });
+  const days = (!error && data) ? data : [];
+  slot.innerHTML = '<div class="tm13-plan">' +
+    (r.report_summary ? '<h5>Their summary of the month</h5><div class="txt">' + esc(r.report_summary) + '</div>' : '') +
+    (r.manager_note ? '<h5>Line manager\u2019s note</h5><div class="txt">' + esc(r.manager_note) + '</div>' : '') +
+    '<h5>Days</h5>' + (days.length ? days.map(d => '<div class="ts-day"><span>' + fmtDate(d.work_date) + (d.kind !== "normal" ? ' \u00b7 ' + esc(d.kind) : '') + '</span>' +
+        '<span>' + Number(d.hours) + 'h</span><span>' + esc(d.activity || "") + (d.weekend_class ? ' <i>(weekend class: ' + esc(d.weekend_class) + ')</i>' : '') + '</span></div>').join("")
+      : '<div class="txt">' + (error ? esc(error.message) : 'No days logged.') + '</div>') + '</div>';
+}
+async function tsApprove(){
+  const ids = tsPicked(); if(!ids.length) return;
+  const rows = TSW.filter(r => ids.includes(Number(r.id)));
+  const both = rows.filter(r => r.status === "submitted").length;
+  if(!confirm("Approve " + ids.length + " timesheet" + (ids.length === 1 ? "" : "s") + "?\n\n" +
+              rows.map(r => "\u2022 " + r.staff + ", " + MONTHS[r.month - 1] + " " + r.year).join("\n") +
+              (both ? "\n\n" + both + " still with the line manager: they get both approvals, in your name." : "") +
+              "\n\nFinance can then pay them.")) return;
+  const label = $("tsw-btn").textContent;
+  btn("tsw-btn", true, "Approving");
+  const { data, error } = await db.rpc("admin_approve_timesheets", { p_ids: ids, p_note: val("tsw-note") || null });
+  btn("tsw-btn", false, label);
+  if(error){ msg("tsw-msg", "err", "Not approved", error.message); return; }
+  const sk = (data && data.skipped) || [];
+  toast("Approved " + data.approved + ". Finance can now run payroll for them." + (sk.length ? " Not approved: " + sk.map(x => x.staff + " (" + x.why + ")").join(", ") + "." : ""));
+  adTs(); if(typeof adOverdue === "function") adOverdue();
+}
+window.tsAll = tsAll; window.tsCount = tsCount; window.tsRead = tsRead; window.tsApprove = tsApprove;
 
 // ============================================================
 // BEHIND ON SIGN-OFF  (Admin home)
