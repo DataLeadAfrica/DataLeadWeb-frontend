@@ -681,6 +681,7 @@ body.sv-open{overflow:hidden}
     <div id="ad-leave"></div>
     <div id="ad-holds"></div>
     <div id="ad-13"></div>
+    <div id="ad-od"></div>
     <div id="ad-notice"></div>
 
     <div class="section-label">Where to</div>
@@ -1893,6 +1894,7 @@ async function loadHub(){
   adLeave();   // who is on leave, and when they are back
   adHolds();   // indefinite leave, and anyone asking to come back
   ad13();      // the 13th month plans
+  adOverdue(); // months not signed off
   adNotice();  // the notice at the top of everyone's pages
   const { data, error } = await db.from("firm_at_a_glance").select("*").maybeSingle();
   if(oops("The firm", error)) return;
@@ -4003,6 +4005,22 @@ async function ad13Decide(id, action){
   ad13();
 }
 window.ad13Read = ad13Read; window.ad13Decide = ad13Decide;
+
+// ============================================================
+// BEHIND ON SIGN-OFF  (Admin home)
+// Months whose last working day has passed and that the person has not
+// signed off. They see the same reminder at the top of their home page.
+// ============================================================
+async function adOverdue(){
+  const box = $("ad-od"); if(!box) return;
+  const { data, error } = await db.rpc("team_overdue");
+  if(error || !data || !data.length){ box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="panel"><h3>Not signed off yet</h3><div class="ps">Months whose last working day has passed and that the person has not signed off. ' +
+    'They are not paid for a month until it is signed off and approved. Each of them sees a reminder at the top of their home page.</div>' +
+    data.map(r => '<div class="hd-hub-row"><span><b>' + esc(r.staff) + '</b><small>' + MONTHS[r.month - 1] + ' ' + r.year + ' \u00b7 last working day ' + fmtDate(r.last_day) +
+      (r.line_manager ? ' \u00b7 reports to ' + esc(r.line_manager) : '') + '</small></span>' +
+      '<span class="hd-pill red">' + (Number(r.days_logged) ? r.days_logged + ' days logged, not sent' : 'nothing logged') + '</span></div>').join("") + '</div>';
+}
 
 // staff loans waiting for the CEO or COO, on the Admin home
 window.adLoanDecide = adLoanDecide;

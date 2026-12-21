@@ -500,6 +500,8 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 .ret-card p{margin:0;font-size:13.5px;color:var(--clr-gray);line-height:1.5}
 .ret-card q{font-style:italic}
 .ret-card button{white-space:nowrap}
+.ret-card.od{border-color:#e7a99f;background:#fdf0ee}
+.ret-card.od .ey{color:#a33a2c}
 /* ---------- 13th month ---------- */
 .tm-card{border-color:var(--clr-orange-medium)}
 .tm-card h3{margin-bottom:4px}
@@ -832,6 +834,12 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
       <h3>13th month plans awaiting you</h3>
       <p class="cardsub">Each person's plan for January to March 2027. The line manager approves first, then the CEO or the COO. Approving it qualifies them for the 13th month salary.</p>
       <div id="ap-tm"><p style="color:var(--faint);font-size:13px">Loading&hellip;</p></div>
+    </div>
+
+    <div class="card hidden" id="ap-od-card">
+      <h3>Not signed off yet</h3>
+      <p class="cardsub">Months whose last working day has passed and that the person has not signed off. A month is not paid until it is signed off and approved. They see the same reminder on their home page.</p>
+      <div id="ap-od"></div>
     </div>
 
     <div class="card hidden" id="ap-info-card">
@@ -2768,7 +2776,8 @@ async function loadApprovals(){
     }),
     loadLeaveInfo().catch(e => console.warn("leave for information:", e)),
     loadOtQueue().catch(e => console.warn("overtime queue:", e)),
-    loadTmQueue().catch(e => console.warn("13th month queue:", e))
+    loadTmQueue().catch(e => console.warn("13th month queue:", e)),
+    loadOdQueue().catch(e => console.warn("not signed off:", e))
   ]);
 }
 
@@ -3896,19 +3905,39 @@ window.openTmReview = openTmReview; window.tmDecide = tmDecide;
 // ============================================================
 async function retHome(){
   const box = $("ret-home"); if(!box) return;
-  const { data, error } = await db.rpc("my_returned_months");
-  if(error || !data || !data.length){ box.innerHTML = ""; return; }
-  box.innerHTML = data.map(r => {
-    const mn = MONTHS[r.month - 1] + " " + r.year;
-    return '<div class="ret-card"><div><div class="ey">Action needed \u00b7 timesheet sent back</div>' +
-      '<h3>Your ' + esc(mn) + ' timesheet was sent back to you</h3>' +
-      '<p>' + (r.returned_by ? esc(r.returned_by.split(" ")[0]) + ' wrote: ' : "") +
-        (r.note ? '<q>' + esc(r.note) + '</q>' : 'Please check it and correct it.') +
-        '<br>It is not paid until it is approved. Every day of ' + esc(MONTHS[r.month - 1]) + ' is open for you to correct; make the change and send it again.</p></div>' +
-      '<button class="btn-primary" onclick="retOpen(' + r.year + ',' + r.month + ')">Correct ' + esc(MONTHS[r.month - 1]) + ' \u2192</button></div>';
-  }).join("");
+  const [rt, od] = await Promise.all([ db.rpc("my_returned_months"), db.rpc("my_overdue_months") ]);
+  const ret = (!rt.error && rt.data) || [], late = (!od.error && od.data) || [];
+  const fmtD = iso => { const d = new Date(iso + "T00:00:00"); return DOWFULL[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; };
+  box.innerHTML =
+    ret.map(r => {
+      const mn = MONTHS[r.month - 1] + " " + r.year;
+      return '<div class="ret-card"><div><div class="ey">Action needed \u00b7 timesheet sent back</div>' +
+        '<h3>Your ' + esc(mn) + ' timesheet was sent back to you</h3>' +
+        '<p>' + (r.returned_by ? esc(r.returned_by.split(" ")[0]) + ' wrote: ' : "") +
+          (r.note ? '<q>' + esc(r.note) + '</q>' : 'Please check it and correct it.') +
+          '<br>It is not paid until it is approved. Every day of ' + esc(MONTHS[r.month - 1]) + ' is open for you to correct; make the change and send it again.</p></div>' +
+        '<button class="btn-primary" onclick="retOpen(' + r.year + ',' + r.month + ')">Correct ' + esc(MONTHS[r.month - 1]) + ' \u2192</button></div>';
+    }).join("") +
+    late.map(r => {
+      const mn = MONTHS[r.month - 1] + " " + r.year;
+      return '<div class="ret-card od"><div><div class="ey">You are behind \u00b7 not signed off</div>' +
+        '<h3>' + esc(mn) + ' is not signed off yet</h3>' +
+        '<p>Its last working day was ' + esc(fmtD(r.last_day)) + '. ' +
+          (Number(r.days_logged) ? 'You logged ' + r.days_logged + ' day' + (r.days_logged == 1 ? "" : "s") + ', but the month has not been signed and sent. ' : 'Nothing has been logged or sent for it. ') +
+          'A month is not paid until you sign it off and it is approved. Write the month up, tick the box and send it to your line manager today.</p></div>' +
+        '<button class="btn-primary" onclick="retOpen(' + r.year + ',' + r.month + ')">Sign off ' + esc(MONTHS[r.month - 1]) + ' \u2192</button></div>';
+    }).join("");
 }
 function retOpen(y, m){ TS_YEAR = y; TS_MONTH = m; go("timesheet"); }
+async function loadOdQueue(){
+  const card = $("ap-od-card"), wrap = $("ap-od"); if(!wrap) return;
+  const { data, error } = await db.rpc("team_overdue");
+  if(error || !data || !data.length){ card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  wrap.innerHTML = data.map(r => '<div class="qrow"><span class="dot todo"></span><span class="t"><b>' + esc(r.staff) + ' \u00b7 ' + MONTHS[r.month - 1] + ' ' + r.year + '</b>' +
+    '<span>' + (Number(r.days_logged) ? r.days_logged + ' days logged, not signed off' : 'nothing logged or sent') + ' \u00b7 last working day ' + fmtDate(r.last_day) +
+    (r.line_manager ? ' \u00b7 reports to ' + esc(r.line_manager) : '') + '</span></span></div>').join("");
+}
 window.retOpen = retOpen;
 
 // ---- payday takes the card over, once a month ----
