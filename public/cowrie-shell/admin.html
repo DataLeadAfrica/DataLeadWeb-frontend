@@ -716,6 +716,7 @@ body.sv-open{overflow:hidden}
     <div id="ad-loans"></div>
     <div id="ad-leave"></div>
     <div id="ad-holds"></div>
+    <div id="ad-access"></div>
     <div id="ad-ts"></div>
     <div id="ad-13"></div>
     <div id="ad-od"></div>
@@ -1939,6 +1940,7 @@ async function loadHub(){
   adMoney();   // the money, from the Finance ledger
   adLeave();   // who is on leave, and when they are back
   adHolds();   // extended unpaid leave: decisions due, and anyone asking to come back
+  adAccess();  // whose portal access is closed, or closes soon
   adTs();      // timesheets waiting for approval
   ad13();      // the 13th month plans
   adOverdue(); // months not signed off
@@ -4633,6 +4635,26 @@ async function pAccess(id){
         (a.closes_on ? ' <span style="color:var(--muted)">Closes by itself on ' + hdD(a.closes_on) + '.</span>' : "")
     : '<span class="hd-pill red">Portal access closed</span> <span style="color:var(--muted)">Since ' + hdD(k.since) + ': ' + (why[k.reason] || k.reason) + '. They cannot sign in to any part of the portal.</span>';
 }
+// Admin home: whose portal access is closed now, and whose closes in the next 30 days
+async function adAccess(){
+  const box = $("ad-access"); if(!box) return;
+  const { data, error } = await db.rpc("admin_access_list");
+  if(error || !data || !data.length){ box.innerHTML = ""; return; }
+  const WHY = { resigned:"Resigned", terminated:"Terminated", exited:"Left", suspended:"Suspended", leave_expired:"Leave past day 90" };
+  const closed = data.filter(r => r.closed), soon = data.filter(r => !r.closed);
+  const row = r => '<div class="hd-hub-row"><span><b>' + esc(r.staff_name) + '</b><small>' + esc(r.department || "") +
+      (r.closed ? (r.department ? " · " : "") + "closed since " + hdD(r.since) + (r.until ? " · opens again after " + hdD(r.until) : "")
+                : (r.department ? " · " : "") + "closes by itself on " + hdD(r.closes_on)) + '</small></span>' +
+    '<span><span class="hd-pill' + (r.closed ? (r.reason === "suspended" ? "" : " red") : "") + '">' + (WHY[r.reason] || r.reason) + '</span>' +
+      ' <button style="margin-left:8px;font-size:12px;padding:4px 10px" onclick="adOpenPerson(\'' + r.staff_id + '\')">Open</button></span></div>';
+  box.innerHTML = '<div class="panel"><h3>Portal access closed</h3><div class="ps">These people cannot sign in to any part of the portal. ' +
+      'It happens by itself: the day after the last working day, for the dates of a suspension, or after day 90 of extended unpaid leave.</div>' +
+    (closed.length ? closed.map(row).join("") : '<div class="hd-row" style="color:var(--muted)">Nobody at the moment.</div>') +
+    (soon.length ? '<h4 style="font-size:13px;margin:16px 0 4px">Closing in the next 30 days</h4>' + soon.map(row).join("") : "") +
+  '</div>';
+}
+async function adOpenPerson(id){ if(!REG.length) await loadRegister(); openPerson(id); }
+window.adOpenPerson = adOpenPerson;
 function toggleStatus(){
   const el = $("stat"); el.classList.toggle("hidden");
   if(!el.classList.contains("hidden")){ $("st-msg").innerHTML = ""; statusChange(); }
