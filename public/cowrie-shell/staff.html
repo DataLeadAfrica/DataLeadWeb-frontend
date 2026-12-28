@@ -3528,7 +3528,7 @@ window.mpTick = mpTick; window.mpCopy = mpCopy; window.mpSave = mpSave;
 // ============================================================
 // ACCOUNT ON HOLD: INDEFINITE LEAVE
 // Set from Admin. While on hold, this screen is all the person sees:
-// what it means, the six-month limit, and a way to ask to come back.
+// what it means, the three-month limit, and a way to ask to come back.
 // The database refuses timesheets, leave and pay for the days on hold.
 // ============================================================
 let HOLD = null;
@@ -3550,7 +3550,7 @@ function showHold(h){
       '<p>We look forward to having you back.</p>' + foot;
   } else if(h.state === "limit_passed"){
     html = logo + '<h1>Your indefinite leave has reached its limit</h1>' +
-      '<p>Indefinite leave can last no more than six months. Yours reached that limit on <b>' + holdDate(h.limit_on) + '</b>, so it cannot continue.</p>' +
+      '<p>Indefinite leave can last no more than three months. Yours reached that limit on <b>' + holdDate(h.limit_on) + '</b>, so it cannot continue.</p>' +
       '<p>Please contact the Head of Operations about what happens next.</p>' + foot;
   } else {
     const asked = h.request_at
@@ -3565,7 +3565,7 @@ function showHold(h){
         'While you are away there is no timesheet to fill in, and this time is unpaid.</p>' +
       '<div class="alert warn"><b>Coming back depends on a position being available.</b>' +
         'While you are away, we may need to fill your role, so we cannot promise that a post will be open when you are ready to return.</div>' +
-      '<div class="alert info">Indefinite leave can last no more than six months. The last possible day is <strong>' + holdDate(h.limit_on) + '</strong>' +
+      '<div class="alert info">Indefinite leave can last no more than three months. The last possible day is <strong>' + holdDate(h.limit_on) + '</strong>' +
         (Number(h.days_left) > 0 ? ', ' + h.days_left + ' days from now' : '') + '. After that, it cannot continue.</div>' +
       '<div class="hold-req"><h3>Ready to come back?</h3>' +
         '<p style="font-size:13px;color:var(--muted)">Tell us when you could return. We will check whether a position is available and come back to you.</p>' +
@@ -4308,10 +4308,10 @@ const LVP_MSG = {
             back:"Back from unpaid leave. A quick catch-up will help." } },
   indefinite: { tone:"plain",
     me:   { upcoming:"Your indefinite leave starts soon. Coming back depends on a position being available.",
-            on_leave:"Coming back depends on a position being available. Indefinite leave cannot run beyond six months.",
+            on_leave:"Coming back depends on a position being available. Indefinite leave cannot run beyond three months.",
             back:"Welcome back." },
     them: { upcoming:"Indefinite leave starts soon. Agree a handover before they go.",
-            on_leave:"On indefinite leave, unpaid. Their return depends on a position being available, and it cannot run beyond six months.",
+            on_leave:"On indefinite leave, unpaid. Their return depends on a position being available, and it cannot run beyond three months.",
             back:"Back from indefinite leave. Plan a return-to-work chat." } },
   administrative: { tone:"plain",
     me:   { upcoming:"You are on administrative leave while a matter is looked into. It is not a penalty. If you have any questions, please contact the CEO's office.",
@@ -4354,8 +4354,8 @@ function lvpCard(r, opts){
     head = opts.self ? "You are on indefinite leave" : who;
     backK = "Return"; backV = "If a post is free";
     nums = '<span><b>' + used + '</b> working ' + (used === 1 ? "day" : "days") + ' so far</span>' +
-           '<span><b>' + left + '</b> working ' + (left === 1 ? "day" : "days") + ' to the six-month limit</span>';
-    dates = 'Started ' + lvpD(r.starts_on) + ' \u00b7 six-month limit ' + lvpD(r.ends_on, true);
+           '<span><b>' + left + '</b> working ' + (left === 1 ? "day" : "days") + ' to the three-month limit</span>';
+    dates = 'Started ' + lvpD(r.starts_on) + ' \u00b7 three-month limit ' + lvpD(r.ends_on, true);
   } else if(r.phase === "on_leave"){
     const back = lvpGap(today, r.resume_on);
     head = opts.self ? "You are on " + esc((r.label || "leave").toLowerCase()) : who;
