@@ -371,6 +371,19 @@ body.sv-open{overflow:hidden}
       <div id="roster"><p style="color:var(--faint);font-size:13px">Run the month to see it.</p></div>
     </div>
 
+    <div class="panel" id="tm13">
+      <div class="panel-head">
+        <div><h3>13th month salary, 2026</h3>
+          <div class="ps">One month's regular salary for each person whose 2026 plan is fully approved: their fixed monthly gross, with no overtime and nothing added or taken off for days.
+            Paid separately from December, with its own tax. You work it out; the CEO or COO certifies it; then you pay it.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button onclick="tmExport()">Export bank schedule</button>
+          <button class="btn-primary" id="tm-run" onclick="tmCompute()">Work out 13th month</button></div>
+      </div>
+      <div id="tm-msg"></div>
+      <div id="tm-list"><p style="color:var(--faint);font-size:13px">Loading&hellip;</p></div>
+    </div>
+
     <div class="panel">
       <h3>Add a reimbursement or a deduction</h3>
       <p class="cardsub" style="font-size:12.5px;color:var(--muted);margin-bottom:16px">
@@ -1113,6 +1126,7 @@ async function runPayroll(){
 }
 
 async function paintPayroll(){
+  tmLoad().catch(e => console.warn("13th month:", e));
   const y = Number(val("pr-year")), m = Number($("pr-month").value);
   if(!y || !m) return;
 
@@ -1204,6 +1218,59 @@ async function dropAdjustment(id){
   if(error){ toast("Could not remove. " + error.message); return; }
   await paintPayroll();
 }
+
+// ============================================================
+// THE 13TH MONTH  ·  the fixed monthly salary, nothing else, paid once
+// ============================================================
+let TM13 = [];
+async function tmLoad(){
+  const wrap = $("tm-list"); if(!wrap) return;
+  const { data, error } = await db.rpc("thirteenth_pay_list", { p_year: 2026 });
+  if(error){ wrap.innerHTML = '<p style="color:var(--faint);font-size:13px">' + esc(error.message) + '</p>'; return; }
+  TM13 = data || [];
+  if(!TM13.length){
+    wrap.innerHTML = '<p style="color:var(--muted);font-size:13px">Not worked out yet. Press <b>Work out 13th month</b>: it lists everyone whose plan is fully approved.</p>';
+    return;
+  }
+  const sum = k => TM13.reduce((a, r) => a + Number(r[k] || 0), 0);
+  const st = { draft:"Waiting for the CEO or COO to certify", certified:"Certified, ready to pay", paid:"Paid" };
+  const draft = TM13.filter(r => r.status === "draft").length, cert = TM13.filter(r => r.status === "certified").length;
+  wrap.innerHTML =
+    '<div class="alert ' + (cert ? "ok" : draft ? "info" : "ok") + '" style="margin-top:0"><b>' +
+      (cert ? cert + " certified and ready to pay" : draft ? draft + " waiting for the CEO or COO to certify" : "All paid") + '</b>' +
+      (cert ? 'Record it as paid from the Finance home ("To pay"), once the transfers have gone.' :
+       draft ? 'They certify it in Admin, under 13th month. You can press Work out again to add anyone approved later.' : '') + '</div>' +
+    '<div style="overflow-x:auto"><table class="lg-table"><thead><tr><th>Staff</th><th class="n">13th month</th><th class="n">PAYE</th><th class="n">They receive</th><th>Bank</th><th>Status</th></tr></thead><tbody>' +
+    TM13.map(r => '<tr><td>' + esc(r.staff) + (r.paye_exempt ? ' <small>corps member, no tax</small>' : '') + '</td>' +
+      '<td class="n">' + N2(r.gross) + '</td><td class="n">' + N2(r.paye) + '</td><td class="n"><b>' + N2(r.net) + '</b></td>' +
+      '<td>' + (r.account_number ? esc((r.bank_name || "") + " " + r.account_number) : '<b style="color:var(--red)">No bank details</b>') + '</td>' +
+      '<td>' + (st[r.status] || r.status) + (r.paid_on ? ' ' + fmtDate(r.paid_on) : '') + '</td></tr>').join("") +
+    '<tr><td><b>Total, ' + TM13.length + ' people</b></td><td class="n"><b>' + N2(sum("gross")) + '</b></td><td class="n"><b>' + N2(sum("paye")) +
+      '</b></td><td class="n"><b>' + N2(sum("net")) + '</b></td><td></td><td></td></tr></tbody></table></div>' +
+    '<p class="hint" style="margin-top:10px">The 13th month tax (' + N2(sum("paye")) + ') is added to December\u2019s PAYE once certified, so December\u2019s remittance covers it.</p>';
+}
+async function tmCompute(){
+  if(!confirm("Work out the 13th month for everyone whose 2026 plan is fully approved?\n\nEach gets their fixed monthly salary, with its own tax. Anything already certified or paid is left as it is.")) return;
+  btn("tm-run", true, "Working it out");
+  const { data, error } = await db.rpc("fin_compute_thirteenth", { p_year: 2026 });
+  btn("tm-run", false, "Work out 13th month");
+  if(error){ msg("tm-msg", "err", "Not worked out", error.message); return; }
+  $("tm-msg").innerHTML = "";
+  toast("Worked out for " + data.worked_out + " " + (data.worked_out === 1 ? "person" : "people") + ". The CEO or COO certifies it next, in Admin.", true);
+  tmLoad();
+}
+async function tmExport(){
+  if(!TM13.length) await tmLoad();
+  const pay = TM13.filter(r => r.status === "certified" && r.account_number && r.bank_name);
+  if(!pay.length){ toast("Nothing certified with bank details to export yet."); return; }
+  const rows = [["Staff","Bank","Account name","Account number","Amount"],
+    ...pay.map(r => [r.staff, r.bank_name, r.account_name || "", "'" + r.account_number, Number(r.net).toFixed(2)])];
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+  const a = document.createElement("a"); a.href = url; a.download = "bank-schedule-13th-month-2026.csv"; a.click(); URL.revokeObjectURL(url);
+  toast(pay.length + " line" + (pay.length > 1 ? "s" : "") + " exported.", true);
+}
+window.tmCompute = tmCompute; window.tmExport = tmExport;
 
 async function exportSchedule(){
   const y = Number(val("pr-year")), m = Number($("pr-month").value);
@@ -2175,6 +2242,11 @@ async function lgToPay(){
   if(r.error || p.error){ box.innerHTML = ""; console.warn("to pay:", (r.error || p.error).message); return; }
   LGP_CACHE = { reqs: r.data || [], payroll: p.data || [], paye: (t.data || []).filter(x => x.state !== "paid") };
   const rows = [];
+  { const tm = await db.rpc("thirteenth_pay_list", { p_year: 2026 });
+    const cert = (!tm.error && tm.data) ? tm.data.filter(x => x.status === "certified") : [];
+    LGP_CACHE.thirteenth = cert.length ? { year: 2026, people: cert.length, total: cert.reduce((a, x) => a + Number(x.net), 0), paye: cert.reduce((a, x) => a + Number(x.paye), 0) } : null;
+    if(LGP_CACHE.thirteenth) rows.push('<div class="qrow"><span class="t" style="flex:1"><b>13th month salary, 2026</b><span>' + cert.length +
+      ' people, certified</span></span><span class="amt">' + N2(LGP_CACHE.thirteenth.total) + '</span><button class="btn-primary rowbtn" onclick="lgPayOpen(\'thirteenth\',\'2026\')">Pay 13th month</button></div>'); }
   (t.data || []).filter(x => x.state !== "paid").forEach(x => rows.push('<div class="qrow"><span class="t" style="flex:1"><b>PAYE, ' + esc(x.period) + '</b><span' +
     (x.state === "LATE" ? ' style="color:var(--red)"' : '') + '>' + (x.state === "LATE" ? "LATE. Was due by " : "Due by ") + fmtDate(x.due_by) + ' to FCT-IRS</span></span>' +
     '<span class="amt">' + N2(x.amount_due) + '</span><button class="btn-primary rowbtn" onclick="lgPayOpen(\'paye\',\'' + x.year + '-' + x.month + '\')">Remit</button></div>'));
@@ -2201,7 +2273,7 @@ let LGP_CACHE = { reqs:[], payroll:[], paye:[] };
 async function lgPayOpen(kind, key){
   if(!LG.loaded && !(await lgLoadRef())) return;
   if(!LG.accounts.some(a => a.active && a.currency === "NGN")){ toast("Add our naira bank accounts first, under Accounts and setup."); go("setup"); return; }
-  if(!LGP_CACHE.reqs.length && !LGP_CACHE.payroll.length && !LGP_CACHE.paye.length) await lgToPay();
+  if(!LGP_CACHE.reqs.length && !LGP_CACHE.payroll.length && !LGP_CACHE.paye.length && !LGP_CACHE.thirteenth) await lgToPay();
   let x, kv, amt, fixed = true, title;
   if(kind === "req"){
     x = LGP_CACHE.reqs.find(r => r.id === Number(key));
@@ -2211,6 +2283,12 @@ async function lgPayOpen(kind, key){
     kv = [["To", x.staff], ["Their bank", (x.bank_name || "None on file") + (x.account_number ? ", " + x.account_number : "")], ["For", x.purpose || "Requisition"],
           ["Belongs to", x.project || "Overheads"], ["Approved", N2(x.approved_total) + (Number(x.adjusted_items) ? " (adjusted from " + N2(x.total) + ")" : "")]]
          .concat(Number(x.paid) ? [["Already paid", N2(x.paid)], ["Left to pay", N2(x.remaining)]] : []);
+  } else if(kind === "thirteenth"){
+    x = LGP_CACHE.thirteenth;
+    if(!x){ toast("Nothing certified and unpaid for the 13th month."); return; }
+    title = "Pay the 13th month, " + x.year; amt = Number(x.total);
+    kv = [["For", "13th month salary, " + x.year], ["People", x.people + ", from the 13th month bank schedule"], ["Total transfers", N2(x.total)],
+          ["Its PAYE", N2(x.paye) + ", remitted with December"], ["Belongs to", "Overheads"]];
   } else if(kind === "payroll"){
     const [y, m] = String(key).split("-").map(Number);
     x = LGP_CACHE.payroll.find(p => p.year === y && p.month === m);
@@ -2234,7 +2312,7 @@ async function lgPayOpen(kind, key){
   $("lg-pay-chg-wrap").classList.toggle("hidden", kind !== "req");
   set("lg-pay-date", iso(new Date())); set("lg-pay-ref", ""); set("lg-pay-chg", ""); $("lg-pay-msg").innerHTML = "";
   lgChips("lg-pay-acc", lgAccOpts().filter(o => lgAcc(o[0]).currency === "NGN"), LGP.acct, v => LGP.acct = v);
-  $("lg-pay-go").textContent = kind === "paye" ? "Record remittance" : kind === "payroll" ? "Record salaries paid" : "Record payment";
+  $("lg-pay-go").textContent = kind === "paye" ? "Record remittance" : (kind === "payroll" || kind === "thirteenth") ? "Record salaries paid" : "Record payment";
   $("lg-scrim").classList.add("open"); $("lg-pay").classList.add("open");
 }
 async function lgPaySave(){
@@ -2244,8 +2322,9 @@ async function lgPaySave(){
   let r;
   if(LGP.kind === "req") r = await db.rpc("fin_pay_requisition", { p_req_id:LGP.x.id, p_account:Number(LGP.acct), p_amount:amt, p_occurred_on:on, p_reference:ref, p_charge: lgAmt("lg-pay-chg") || null });
   else if(LGP.kind === "payroll") r = await db.rpc("fin_pay_payroll", { p_year:LGP.x.year, p_month:LGP.x.month, p_account:Number(LGP.acct), p_occurred_on:on, p_reference:ref });
+  else if(LGP.kind === "thirteenth") r = await db.rpc("fin_pay_thirteenth", { p_year:LGP.x.year, p_account:Number(LGP.acct), p_occurred_on:on, p_reference:ref });
   else r = await db.rpc("fin_remit_paye", { p_year:LGP.x.year, p_month:LGP.x.month, p_account:Number(LGP.acct), p_amount:amt, p_occurred_on:on, p_reference:ref });
-  btn("lg-pay-go", false, LGP.kind === "paye" ? "Record remittance" : LGP.kind === "payroll" ? "Record salaries paid" : "Record payment");
+  btn("lg-pay-go", false, LGP.kind === "paye" ? "Record remittance" : (LGP.kind === "payroll" || LGP.kind === "thirteenth") ? "Record salaries paid" : "Record payment");
   if(r.error){ msg("lg-pay-msg","err","Not recorded", r.error.message); return; }
   localStorageSet("lg-last-out", String(LGP.acct));
   if(LGP.kind === "req"){
@@ -2256,7 +2335,8 @@ async function lgPaySave(){
   } else if(LGP.kind === "paye"){
     toast("Remittance recorded. Now telling staff\u2026", true);
     await tellStaff(LGP.x.year, LGP.x.month, true);
-  } else toast("Salaries recorded as paid. Each person can see it now.", true);
+  } else if(LGP.kind === "thirteenth") toast("13th month recorded as paid. Each person can see their 13th month payslip now.", true);
+  else toast("Salaries recorded as paid. Each person can see it now.", true);
   lgClose(); await lgLoadRef();
   LGP_CACHE = { reqs:[], payroll:[], paye:[] };
   if(!$("v-hub").classList.contains("hidden")) loadHub();

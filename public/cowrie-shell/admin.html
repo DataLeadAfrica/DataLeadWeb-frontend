@@ -4083,7 +4083,26 @@ async function ad13(){
   if(error || !data || !data.length){ box.innerHTML = ""; return; }
   const c = k => data.filter(r => r.status === k).length;
   const sent = data.filter(r => ["submitted","manager_approved","approved"].includes(r.status)).length;
+  // the payment, once Finance has worked it out
+  let payBlock = "";
+  { const pl = await db.rpc("thirteenth_pay_list", { p_year: 2026 });
+    const rows = (!pl.error && pl.data) || [];
+    if(rows.length){
+      const tot = k => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
+      const draft = rows.filter(r => r.status === "draft"), paid = rows.filter(r => r.status === "paid").length;
+      payBlock = '<div class="tm13-plan" style="margin:0 0 14px"><h5 style="margin-top:0">The payment</h5>' +
+        '<div class="txt">Finance has worked out ' + rows.length + ' ' + (rows.length === 1 ? "person" : "people") + ': each one month’s regular salary, nothing added. ' +
+          'Total ' + N(tot("gross")) + ', tax ' + N(tot("paye")) + ', they receive ' + N(tot("net")) + '.</div>' +
+        '<table><tr><th>Staff</th><th>13th month</th><th>PAYE</th><th>Receives</th><th>Status</th></tr>' +
+          rows.map(r => '<tr><td>' + esc(r.staff) + '</td><td>' + N(r.gross) + '</td><td>' + N(r.paye) + '</td><td>' + N(r.net) + '</td><td>' +
+            (r.status === "draft" ? "to certify" : r.status === "certified" ? "certified" + (r.certified_by ? " by " + esc(r.certified_by) : "") : "paid " + fmtDate(r.paid_on)) + '</td></tr>').join("") + '</table>' +
+        (draft.length ? '<div class="tm13-act"><button class="btn-primary" id="tm13-cert" onclick="ad13Certify(' + draft.length + ')">Certify ' + draft.length + ' 13th month payment' + (draft.length === 1 ? "" : "s") + '</button></div>'
+          : paid === rows.length ? '<div class="txt" style="color:var(--green);margin-top:8px">All paid.</div>'
+          : '<div class="txt" style="margin-top:8px">Certified. Finance can pay it.</div>') + '</div>';
+    }
+  }
   box.innerHTML = '<div class="panel"><h3>13th month</h3><div class="ps">Plans for January to March 2027. Due Tuesday 15 December. Line manager first, then the CEO or the COO.</div>' +
+    payBlock +
     '<div class="tm13-sum"><span><b>' + sent + ' of ' + data.length + '</b>sent</span><span><b>' + c("manager_approved") + '</b>waiting for final approval</span>' +
       '<span><b>' + c("approved") + '</b>approved</span><span><b>' + (c("not started") + c("draft")) + '</b>not sent yet</span></div>' +
     data.map(r => {
@@ -4128,6 +4147,15 @@ async function ad13Decide(id, action){
   ad13();
 }
 window.ad13Read = ad13Read; window.ad13Decide = ad13Decide;
+async function ad13Certify(n){
+  if(!confirm("Certify " + n + " 13th month payment" + (n === 1 ? "" : "s") + "?\n\nEach is one month's regular salary with its own tax. Once certified it is locked and Finance can pay it.")) return;
+  btn("tm13-cert", true, "Certifying");
+  const { data, error } = await db.rpc("certify_thirteenth", { p_year: 2026 });
+  if(error){ btn("tm13-cert", false, "Certify"); toast("Not certified. " + error.message); return; }
+  toast(data + " certified. Finance can now pay the 13th month.");
+  ad13();
+}
+window.ad13Certify = ad13Certify;
 
 // ============================================================
 // TIMESHEETS WAITING FOR APPROVAL  (Admin home)

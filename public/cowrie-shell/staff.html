@@ -1046,6 +1046,7 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
       <select id="ps-month" onchange="loadPayslip()"></select>
     </div>
 
+    <div id="tm-slip"></div>
     <div id="ps-body"></div>
     <div id="ind-body"></div>
 
@@ -3257,6 +3258,7 @@ async function loadMyLoans(){
 }
 async function loadMyFinance(){
   loadMyLoans();
+  tmSlip().catch(e => console.warn("13th month payslip:", e));
   const { data, error } = await db.from("my_payslip").select("*");
   if(error){ $("ps-body").innerHTML = '<div class="alert err"><b>Could not load</b>' + esc(error.message) + '</div>'; return; }
   PAYSLIPS = data || [];
@@ -4029,6 +4031,22 @@ async function tsExtra(){
         : '<span class="xd-pill no">Not paid: no overtime approved</span>') + '</div>').join("");
 }
 window.rvXdSet = rvXdSet;
+
+// ---- the 13th month payslip: its own, separate from December ----
+async function tmSlip(){
+  const box = $("tm-slip"); if(!box) return;
+  const { data, error } = await db.rpc("my_thirteenth_pay");
+  if(error || !data || !data.length){ box.innerHTML = ""; return; }
+  box.innerHTML = data.map(t => '<div class="card tm-card ' + (t.status === "paid" ? "done" : "") + '">' +
+    '<div class="eyebrow">13th month payslip \u00b7 ' + t.year + '</div>' +
+    '<h3>' + (t.status === "paid" ? "Paid on " + fmtDate(t.paid_on) : "Certified, to be paid shortly") + '</h3>' +
+    '<p>One month\u2019s regular salary, paid separately from December. Nothing is added or taken off for hours or days.</p>' +
+    '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
+      '<tr><td style="padding:5px 0">13th month salary</td><td style="text-align:right">' + N(t.gross) + '</td></tr>' +
+      '<tr><td style="padding:5px 0">PAYE' + (t.paye_exempt ? ' (corps member: none)' : '') + '</td><td style="text-align:right">(' + N(t.paye) + ')</td></tr>' +
+      '<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0"><b>Amount ' + (t.status === "paid" ? "transferred" : "to be transferred") + '</b></td>' +
+        '<td style="text-align:right"><b>' + N(t.net) + '</b></td></tr></table></div>').join("");
+}
 
 // ---- payday takes the card over, once a month ----
 async function checkPayday(){
