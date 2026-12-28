@@ -1766,6 +1766,9 @@ async function changePassword(){
 let PROFILE = null;
 
 async function enterApp(){
+  // access closes by itself when employment ends, during a suspension, or after day 90 of extended unpaid leave
+  const { data: acc } = await db.rpc("my_access");
+  if(acc && acc.blocked){ showClosed(acc); return; }
   const { data, error } = await db.from("my_full_profile").select("*").maybeSingle();
   if(error || !data){
     msg("li-msg","err","Profile not found",
@@ -3674,6 +3677,30 @@ async function holdExtSend(){
   toast((data || "Sent") + ". Management will reply here.");
 }
 window.holdForm = holdForm; window.holdAsk = holdAsk; window.holdExtForm = holdExtForm; window.holdExtSend = holdExtSend;
+// access closed: employment ended, suspended, or extended unpaid leave past day 90
+function showClosed(acc){
+  const k = acc.blocked || {}, name = esc(String(acc.name || "").split(/\s+/)[0] || "");
+  $("gate").classList.add("hidden"); $("app").classList.add("hidden"); $("hold").classList.remove("hidden");
+  const foot = '<div class="hold-foot"><span>Questions? Please speak to the Head of Operations.</span><button onclick="signOut()">Sign out</button></div>';
+  const day1 = d => { if(!d) return ""; const [y, m, dd] = String(d).slice(0,10).split("-").map(Number), e = new Date(y, m - 1, dd + 1);
+    return e.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }); };
+  let html;
+  if(k.reason === "suspended"){
+    html = '<div class="eyebrow">Suspension</div><h1>Your access is paused</h1>' +
+      '<p>' + name + ', you are suspended from ' + hsD(k.since) + (k.until ? ' to ' + hsD(k.until) : "") + '. ' +
+      'During the suspension you cannot use the staff portal' + (k.until ? '. It opens again by itself on ' + day1(k.until) + '.' : '.') + '</p>';
+  } else if(k.reason === "leave_expired"){
+    html = '<div class="eyebrow">Extended unpaid leave</div><h1>Your access has closed</h1>' +
+      '<p>' + name + ', your extended unpaid leave reached 90 days on ' + hsD(k.last_day) + '. Under the policy this leads to formal separation, ' +
+      'in line with your employment contract and labour law. The Head of Operations will contact you.</p>' +
+      '<p>A later return would be a new employment, subject to an available vacancy and management approval.</p>';
+  } else {
+    html = '<div class="eyebrow">Staff portal</div><h1>Your access has ended</h1>' +
+      '<p>' + name + ', your employment with Data-Lead Africa ended on ' + hsD(k.last_day) + ', so your access to the staff portal closed on ' + hsD(k.since) + '.</p>' +
+      '<p>If you need a payslip, a reference or any other document, please contact the Head of Operations.</p>';
+  }
+  $("hold-card").innerHTML = html + foot;
+}
 
 // ============================================================
 // OVERTIME: ASKED FOR, THEN APPROVED

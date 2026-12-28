@@ -841,6 +841,7 @@ body.sv-open{overflow:hidden}
           <button onclick="toggleType()">Change type</button>
           <button onclick="toggleStatus()">Change status</button></div></div>
       <div class="facts" id="p-facts"></div>
+      <div id="p-access" style="margin-top:10px;font-size:13px"></div>
 
       <div id="stat" class="hidden" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
         <div class="grid2">
@@ -1878,6 +1879,14 @@ async function signIn(){
 async function signOut(){ await db.auth.signOut(); location.reload(); }
 
 async function enterApp(){
+  const { data: acc } = await db.rpc("my_access");
+  if(acc && acc.blocked){
+    const k = acc.blocked;
+    msg("li-msg","err", k.reason === "suspended" ? "Access paused" : "Access closed",
+        k.reason === "suspended" ? "Your access is paused during your suspension." :
+        k.reason === "leave_expired" ? "Your extended unpaid leave passed 90 days." : "Your employment has ended, so your access has closed.");
+    await db.auth.signOut(); return;
+  }
   const { data, error } = await db.from("my_full_profile").select("*").maybeSingle();
   if(error || !data){
     msg("li-msg","err","Profile not found","Your login is not linked to a staff record.");
@@ -2765,7 +2774,7 @@ async function openPerson(id){
   $("p-alert").innerHTML = blocks.length
     ? '<div class="alert warn"><b>Needs attention</b>' + blocks.join(" ") + '</div>' : "";
 
-  await Promise.all([ pGlance(id, P_Y, P_M), pMonth(id, P_Y, P_M), pApprove(id, P_Y, P_M), pTargets(id), pPay(id), pFacts(), pAppts(id), pComplete(id), paintPermit(), pDeleteCheck(id), pDiscipline(id), pLeave(id), pHold(id), pOvertime(id) ]);
+  await Promise.all([ pGlance(id, P_Y, P_M), pMonth(id, P_Y, P_M), pApprove(id, P_Y, P_M), pTargets(id), pPay(id), pFacts(), pAppts(id), pComplete(id), paintPermit(), pDeleteCheck(id), pDiscipline(id), pLeave(id), pHold(id), pOvertime(id), pAccess(id) ]);
   set("pr-eff", iso(new Date(Y, M, 1)));   // default: the first of next month
   set("st-eff", iso(now));
   $("promo").classList.add("hidden"); $("stat").classList.add("hidden"); $("typ").classList.add("hidden");
@@ -4610,6 +4619,20 @@ async function pApproveDays(){
 // ============================================================
 // EMPLOYMENT STATUS
 // ============================================================
+// portal access: closes by itself by date (see the database's access_block)
+async function pAccess(id){
+  const box = $("p-access"); if(!box) return;
+  const { data: a, error } = await db.rpc("admin_access", { p_staff: id });
+  if(error || !a || !P || P.id !== id){ box.innerHTML = ""; return; }
+  const k = a.block || {};
+  const why = { resigned:"they resigned", terminated:"their employment was terminated", exited:"they have left",
+                suspended:"they are suspended" + (k.until ? " to " + hdD(k.until) + "; it opens again the day after" : ""),
+                leave_expired:"their extended unpaid leave passed day 90" };
+  box.innerHTML = a.open
+    ? '<span class="hd-pill green">Portal access open</span>' +
+        (a.closes_on ? ' <span style="color:var(--muted)">Closes by itself on ' + hdD(a.closes_on) + '.</span>' : "")
+    : '<span class="hd-pill red">Portal access closed</span> <span style="color:var(--muted)">Since ' + hdD(k.since) + ': ' + (why[k.reason] || k.reason) + '. They cannot sign in to any part of the portal.</span>';
+}
 function toggleStatus(){
   const el = $("stat"); el.classList.toggle("hidden");
   if(!el.classList.contains("hidden")){ $("st-msg").innerHTML = ""; statusChange(); }
@@ -4618,9 +4641,12 @@ function statusChange(){
   const s = $("st-status").value;
   $("st-susp").classList.toggle("hidden", s !== "suspended");
   $("st-exit-row").classList.toggle("hidden", !["resigned","terminated","exited"].includes(s));
-  $("st-legal").innerHTML = ["suspended","terminated"].includes(s)
+  $("st-legal").innerHTML = (["resigned","terminated","exited"].includes(s)
+      ? '<div class="alert info"><b>Portal access</b>Closes by itself the day after the last working day.</div>'
+      : s === "suspended" ? '<div class="alert info"><b>Portal access</b>Paused by itself from the effective date to the “until” date, and opens again the day after. With no “until” date it stays paused until you change their status.</div>' : "") +
+    (["suspended","terminated"].includes(s)
     ? '<div class="alert warn"><b>A reminder, not legal advice</b>Suspension and termination carry real requirements under Nigerian labour law and your own Handbook (§12, §13): the person is told in writing, invited to respond, and informed of the outcome. This records your decision; it is not the process.</div>'
-    : "";
+    : "");
 }
 async function setStatus(){
   const s = $("st-status").value;
@@ -4640,7 +4666,7 @@ async function setStatus(){
   msg("st-msg","ok","Updated","Status set to " + s + (sent ? ". They have been emailed." : "."));
   await loadRegister();
   P = REG.find(r => r.id === P.id) || P;
-  pFacts();
+  pFacts(); pAccess(P.id);
 }
 
 // ============================================================

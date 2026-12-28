@@ -920,6 +920,14 @@ async function signIn(){
 async function signOut(){ await db.auth.signOut(); location.reload(); }
 
 async function enterApp(){
+  const { data: acc } = await db.rpc("my_access");
+  if(acc && acc.blocked){
+    const k = acc.blocked;
+    msg("li-msg","err", k.reason === "suspended" ? "Access paused" : "Access closed",
+        k.reason === "suspended" ? "Your access is paused during your suspension." :
+        k.reason === "leave_expired" ? "Your extended unpaid leave passed 90 days." : "Your employment has ended, so your access has closed.");
+    await db.auth.signOut(); return;
+  }
   const { data, error } = await db.from("my_full_profile").select("*").maybeSingle();
   if(error || !data){ msg("li-msg","err","Profile not found","Your login is not linked to a staff record."); await db.auth.signOut(); return; }
   ME = data;
