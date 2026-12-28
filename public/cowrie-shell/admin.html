@@ -4121,7 +4121,7 @@ async function ad13Read(id, b){
   if(error){ toast(error.message); return; }
   b.textContent = "Close";
   const q1 = t.q1_plan || {}, mo = { jan:"January 2027", feb:"February 2027", mar:"March 2027" };
-  const canFinal = t.status === "manager_approved" || (t.status === "submitted" && (!t.has_manager || t.i_manage));
+  const canFinal = t.status === "manager_approved" || t.status === "submitted";   // the CEO or COO can decide at either stage
   slot.innerHTML = '<div class="tm13-plan">' +
     (t.manager_name ? '<div style="color:var(--green);font-size:12.5px">Approved by ' + esc(t.manager_name) + (t.manager_note ? ": “" + esc(t.manager_note) + "”" : "") + '</div>' : "") +
     (t.returned_note ? '<div style="color:var(--amber);font-size:12.5px">Sent back: “' + esc(t.returned_note) + '”</div>' : "") +
@@ -4132,7 +4132,8 @@ async function ad13Read(id, b){
       (t.goals || []).map(g => '<tr><td>' + esc(g.goal) + '</td><td>' + esc(g.measure) + '</td><td>' + esc(g.target) + '</td></tr>').join("") + '</table>' +
     (canFinal ? '<div class="tm13-act"><button class="btn-primary" onclick="ad13Decide(' + id + ',\'approve\')">Give final approval</button>' +
        '<button onclick="ad13Decide(' + id + ',\'return\')">Send back to improve</button><button onclick="ad13Decide(' + id + ',\'decline\')">Decline</button></div>'
-     : t.status === "submitted" ? '<div style="margin-top:10px;font-size:12.5px;color:var(--muted)">Waiting for their line manager first.</div>' : "") +
+     : "") +
+    (t.status === "submitted" ? '<div style="margin-top:8px;font-size:12px;color:var(--muted)">Still with their line manager. Approving now gives both approvals, in your name.</div>' : "") +
   '</div>';
 }
 async function ad13Decide(id, action){
@@ -4143,7 +4144,7 @@ async function ad13Decide(id, action){
   if(action !== "approve" && !note.trim()){ toast("A note is needed."); return; }
   const { data, error } = await db.rpc("decide_thirteenth", { p_id: id, p_action: action, p_note: note || null });
   if(error){ toast("Not done. " + error.message); return; }
-  toast(data === "approved" ? "Approved. They qualify for the 13th month." : data === "returned" ? "Sent back with your note." : data === "declined" ? "Declined." : "Done.");
+  toast(data === "approved" ? "Approved. They qualify for the 13th month: Finance presses Work out 13th month again to add them to the payment." : data === "returned" ? "Sent back with your note." : data === "declined" ? "Declined." : "Done.");
   ad13();
 }
 window.ad13Read = ad13Read; window.ad13Decide = ad13Decide;
