@@ -3841,6 +3841,8 @@ async function loadThirteenth(){
   } else if(st === "declined"){
     html = '<div class="alert err"><b>Not approved</b>' + (plan.final_note ? "Reason: " + esc(plan.final_note) : "") + '</div>';
   }
+  if(plan && plan.edited_by_name) html += '<div class="alert info"><b>Corrected by ' + esc(plan.edited_by_name) + '</b>' +
+    (plan.edit_note ? "“" + esc(plan.edit_note) + "” " : "") + 'The plan below includes the corrections' + (plan.edited_at ? ", made on " + fmtDate(String(plan.edited_at).slice(0,10)) : "") + '.</div>';
   state.innerHTML = html;
   form.classList.toggle("tm-ro", !editable);
   form.querySelectorAll("input, textarea").forEach(el => el.disabled = !editable);

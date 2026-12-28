@@ -4121,8 +4121,11 @@ async function ad13Read(id, b){
   if(error){ toast(error.message); return; }
   b.textContent = "Close";
   const q1 = t.q1_plan || {}, mo = { jan:"January 2027", feb:"February 2027", mar:"March 2027" };
-  const canFinal = t.status === "manager_approved" || t.status === "submitted";   // the CEO or COO can decide at either stage
+  const canFinal = ["manager_approved","submitted","returned"].includes(t.status);   // the CEO or COO can decide at any stage
+  AD13[id] = t;
   slot.innerHTML = '<div class="tm13-plan">' +
+    (t.edited_by_name ? '<div style="color:var(--ink);font-size:12.5px;font-weight:500">Corrected by ' + esc(t.edited_by_name) + (t.edit_note ? ": “" + esc(t.edit_note) + "”" : "") +
+      (t.original ? ' <a href="#" onclick="ad13Orig(' + id + ');return false">See what they first sent</a>' : "") + '</div><div id="tm13o-' + id + '"></div>' : "") +
     (t.manager_name ? '<div style="color:var(--green);font-size:12.5px">Approved by ' + esc(t.manager_name) + (t.manager_note ? ": “" + esc(t.manager_note) + "”" : "") + '</div>' : "") +
     (t.returned_note ? '<div style="color:var(--amber);font-size:12.5px">Sent back: “' + esc(t.returned_note) + '”</div>' : "") +
     ["jan","feb","mar"].map(m => '<h5>' + mo[m] + '</h5><div class="txt">' + esc(q1[m] || "—") + '</div>').join("") +
@@ -4130,12 +4133,71 @@ async function ad13Read(id, b){
       (t.january_actions || []).map(a => '<tr><td>' + esc(a.action) + '</td><td>' + esc(a.result) + '</td><td style="white-space:nowrap">' + fmtDate(a.due) + '</td></tr>').join("") + '</table>' +
     '<h5>Goals and targets</h5><table><tr><th>Goal</th><th>Measured by</th><th>Target</th></tr>' +
       (t.goals || []).map(g => '<tr><td>' + esc(g.goal) + '</td><td>' + esc(g.measure) + '</td><td>' + esc(g.target) + '</td></tr>').join("") + '</table>' +
-    (canFinal ? '<div class="tm13-act"><button class="btn-primary" onclick="ad13Decide(' + id + ',\'approve\')">Give final approval</button>' +
-       '<button onclick="ad13Decide(' + id + ',\'return\')">Send back to improve</button><button onclick="ad13Decide(' + id + ',\'decline\')">Decline</button></div>'
-     : "") +
+    '<div class="tm13-act">' +
+      (canFinal ? '<button class="btn-primary" onclick="ad13Decide(' + id + ',\'approve\')">' + (t.status === "returned" ? "Approve as it stands" : "Give final approval") + '</button>' +
+        (t.status === "returned" ? "" : '<button onclick="ad13Decide(' + id + ',\'return\')">Send back to improve</button>') : "") +
+      (t.status !== "declined" ? '<button onclick="ad13Edit(' + id + ')">Correct this plan</button>' : "") +
+      (canFinal ? '<button onclick="ad13Decide(' + id + ',\'decline\')">Decline</button>' : "") + '</div>' +
     (t.status === "submitted" ? '<div style="margin-top:8px;font-size:12px;color:var(--muted)">Still with their line manager. Approving now gives both approvals, in your name.</div>' : "") +
+    (t.status === "returned" ? '<div style="margin-top:8px;font-size:12px;color:var(--muted)">Sent back to them. You can approve it as it stands, or correct it first and then approve. Approving gives both approvals, in your name.</div>' : "") +
   '</div>';
 }
+const AD13 = {};
+function ad13Orig(id){
+  const o = (AD13[id] || {}).original, box = $("tm13o-" + id); if(!o || !box) return;
+  if(box.innerHTML){ box.innerHTML = ""; return; }
+  const q1 = o.q1_plan || {}, mo = { jan:"January", feb:"February", mar:"March" };
+  box.innerHTML = '<div style="border-left:3px solid var(--line);padding:4px 0 4px 12px;margin:8px 0;color:var(--muted)"><b>What they first sent</b>' +
+    ["jan","feb","mar"].map(m => '<h5>' + mo[m] + '</h5><div class="txt">' + esc(q1[m] || "—") + '</div>').join("") +
+    '<h5>Action plan for January</h5><div class="txt">' + (o.january_actions || []).map(a => "• " + esc(a.action) + " → " + esc(a.result) + " (" + fmtDate(a.due) + ")").join("\n") + '</div>' +
+    '<h5>Goals</h5><div class="txt">' + (o.goals || []).map(g => "• " + esc(g.goal) + " · " + esc(g.measure) + " · " + esc(g.target)).join("\n") + '</div></div>';
+}
+function ad13Edit(id){
+  const t = AD13[id], slot = $("tm13-" + id); if(!t || !slot) return;
+  const q1 = t.q1_plan || {}, mo = { jan:"January 2027", feb:"February 2027", mar:"March 2027" };
+  const inp = (cls, v, type) => '<input class="' + cls + '" type="' + (type || "text") + '" value="' + esc(v || "") + '" style="width:100%;font-size:12.5px;padding:5px 6px">';
+  const acts = (t.january_actions || []).length ? t.january_actions : [{}];
+  const goals = (t.goals || []).length ? t.goals : [{}];
+  slot.innerHTML = '<div class="tm13-plan" id="tm13e-' + id + '"><b>Correcting ' + esc(t.staff_name || "this plan") + '</b>' +
+    '<div class="txt" style="font-size:12px">Change what you need. What they first sent is kept, and they will see your note and that you corrected it.</div>' +
+    ["jan","feb","mar"].map(m => '<h5>' + mo[m] + '</h5><textarea class="e-' + m + '" rows="4" style="width:100%;font-size:12.5px;padding:6px">' + esc(q1[m] || "") + '</textarea>').join("") +
+    '<h5>Action plan for January</h5><table class="e-acts"><tr><th>What</th><th>Result</th><th>By</th><th></th></tr>' +
+      acts.map(a => '<tr><td>' + inp("a-action", a.action) + '</td><td>' + inp("a-result", a.result) + '</td><td>' + inp("a-due", a.due, "date") + '</td><td><button type="button" style="font-size:11px;padding:3px 7px" onclick="this.closest(\'tr\').remove()">✕</button></td></tr>').join("") + '</table>' +
+      '<button type="button" style="font-size:12px;padding:4px 10px;margin-top:6px" onclick="ad13Row(this,\'acts\')">+ Add an action</button>' +
+    '<h5>Goals and targets</h5><table class="e-goals"><tr><th>Goal</th><th>Measured by</th><th>Target</th><th></th></tr>' +
+      goals.map(g => '<tr><td>' + inp("g-goal", g.goal) + '</td><td>' + inp("g-measure", g.measure) + '</td><td>' + inp("g-target", g.target) + '</td><td><button type="button" style="font-size:11px;padding:3px 7px" onclick="this.closest(\'tr\').remove()">✕</button></td></tr>').join("") + '</table>' +
+      '<button type="button" style="font-size:12px;padding:4px 10px;margin-top:6px" onclick="ad13Row(this,\'goals\')">+ Add a goal</button>' +
+    '<h5>What you changed (they will see this)</h5>' + inp("e-note", "") +
+    '<div class="tm13-act"><button class="btn-primary" id="tm13s-' + id + '" onclick="ad13Save(' + id + ')">Save corrections</button><button onclick="ad13Cancel(' + id + ')">Cancel</button></div></div>';
+}
+function ad13Row(b, kind){
+  const tb = b.previousElementSibling, tr = document.createElement("tr");
+  const cols = kind === "acts" ? [["a-action"],["a-result"],["a-due","date"]] : [["g-goal"],["g-measure"],["g-target"]];
+  tr.innerHTML = cols.map(c => '<td><input class="' + c[0] + '" type="' + (c[1] || "text") + '" style="width:100%;font-size:12.5px;padding:5px 6px"></td>').join("") +
+    '<td><button type="button" style="font-size:11px;padding:3px 7px" onclick="this.closest(\'tr\').remove()">✕</button></td>';
+  (tb.tBodies[0] || tb).appendChild(tr);
+}
+async function ad13Cancel(id){
+  const slot = $("tm13-" + id); slot.innerHTML = "";
+  const b = slot.parentElement.querySelector("button[onclick^='ad13Read']"); if(b) ad13Read(id, b);
+}
+async function ad13Save(id){
+  const f = $("tm13e-" + id); if(!f) return;
+  const v = sel => (f.querySelector(sel).value || "").trim();
+  const note = v(".e-note"); if(!note){ toast("Say briefly what you changed. They will see it."); f.querySelector(".e-note").focus(); return; }
+  const q1 = { jan: v(".e-jan"), feb: v(".e-feb"), mar: v(".e-mar") };
+  const rows = (cls, pre, keys) => [...f.querySelectorAll(cls + " tr")].filter(tr => tr.querySelector("input"))
+    .map(tr => Object.fromEntries(keys.map(k => [k, (tr.querySelector("." + pre + "-" + k).value || "").trim()])))
+    .filter(r => Object.values(r).some(x => x));
+  const jan = rows(".e-acts", "a", ["action","result","due"]).map(r => ({ action: r.action, result: r.result, due: r.due || null }));
+  const goals = rows(".e-goals", "g", ["goal","measure","target"]);
+  btn("tm13s-" + id, true, "Saving");
+  const { error } = await db.rpc("admin_edit_thirteenth", { p_id: id, p_q1: q1, p_jan: jan, p_goals: goals, p_note: note });
+  if(error){ btn("tm13s-" + id, false, "Save corrections"); toast("Not saved. " + error.message); return; }
+  toast("Corrections saved. You can now approve it.");
+  ad13Cancel(id);
+}
+window.ad13Orig = ad13Orig; window.ad13Edit = ad13Edit; window.ad13Row = ad13Row; window.ad13Cancel = ad13Cancel; window.ad13Save = ad13Save;
 async function ad13Decide(id, action){
   let note = null;
   if(action === "approve") note = prompt("A note for them (optional):", "");
