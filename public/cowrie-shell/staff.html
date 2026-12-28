@@ -465,7 +465,7 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 .mp-act button{flex:1 1 200px}
 .mp-done{display:inline-block;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:99px;padding:2px 10px;margin-left:6px;vertical-align:middle}
 @media (max-width:620px){ .mp-row{grid-template-columns:1fr 110px} .mp-row textarea{grid-column:1/-1} .mp-tick{padding-top:4px} }
-/* ---------- account on hold (indefinite leave) ---------- */
+/* ---------- account on hold (extended unpaid leave) ---------- */
 .hold{min-height:100vh;display:grid;place-items:center;padding:24px}
 .hold-card{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-lg);padding:30px}
 .hold-card h1{font-size:26px;margin:2px 0 10px}
@@ -473,6 +473,19 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 .hold-card .alert{font-size:13.5px;line-height:1.55}
 .hold-req{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 .hold-req h3{font-size:16px;margin-bottom:4px}
+.hs{list-style:none;margin:16px 0 6px;padding:0 0 0 4px}
+.hs li{position:relative;padding:0 0 16px 22px;font-size:13.5px;line-height:1.5;color:var(--clr-gray);border-left:2px solid var(--line);margin-left:6px}
+.hs li:last-child{border-left-color:transparent;padding-bottom:4px}
+.hs li::before{content:"";position:absolute;left:-8px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--line);box-sizing:border-box}
+.hs li.hs-done::before{background:var(--green);border-color:var(--green)}
+.hs li.hs-now::before{background:var(--amber);border-color:var(--amber)}
+.hs li.hs-end.hs-now::before{background:var(--red);border-color:var(--red)}
+.hs li b{color:var(--ink)}
+.hs .hs-d{font-size:12.5px;color:var(--muted);margin-left:4px}
+.hs-st{font-size:12.5px;margin-top:4px;padding:5px 9px;border-radius:7px;display:inline-block}
+.hs-st.ok{background:var(--green-bg);color:var(--green)}
+.hs-st.wait{background:var(--amber-bg);color:var(--amber)}
+.hs-st.no{background:var(--red-bg);color:var(--red)}
 .hold-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 /* ---------- overtime ---------- */
 .ot-row{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px}
@@ -607,7 +620,7 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
   </linearGradient>
 </defs></svg>
 
-<!-- ============ ACCOUNT ON HOLD (indefinite leave) ============ -->
+<!-- ============ ACCOUNT ON HOLD (extended unpaid leave) ============ -->
 <div id="hold" class="hold hidden"><div class="hold-card" id="hold-card"></div></div>
 
 <div id="app" class="wrap hidden">
@@ -1762,7 +1775,7 @@ async function enterApp(){
   }
   PROFILE = data;
 
-  // indefinite leave: the account is on hold, and this is all they see
+  // extended unpaid leave: the account is on hold, and this is all they see
   const { data: hold } = await db.rpc("my_hold");
   if(hold){ showHold(hold); return; }
 
@@ -3526,32 +3539,61 @@ async function mpSave(andSign){
 window.mpTick = mpTick; window.mpCopy = mpCopy; window.mpSave = mpSave;
 
 // ============================================================
-// ACCOUNT ON HOLD: INDEFINITE LEAVE
-// Set from Admin. While on hold, this screen is all the person sees:
-// what it means, the three-month limit, and a way to ask to come back.
-// The database refuses timesheets, leave and pay for the days on hold.
+// ACCOUNT ON HOLD: EXTENDED UNPAID LEAVE  (the 30 / 60 / 90-day policy)
+// Set from Admin. While on leave, this screen is all the person sees:
+// the dates of each stage, a progress update to apply for each
+// extension, the written decisions, and a way to ask to come back.
+// The database refuses timesheets, leave and pay for the days on leave.
 // ============================================================
 let HOLD = null;
 function holdDate(d){ return d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"long", year:"numeric" }) : ""; }
+const hsD = d => d ? new Date(String(d).slice(0,10) + "T00:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : "";
+const hsR = (a, b) => hsD(a).replace(/ \d{4}$/, String(a).slice(0,4) === String(b).slice(0,4) ? "" : "$&") + " – " + hsD(b);
+function holdExt(e){
+  if(!e) return "";
+  if(e.status === "pending") return '<div class="hs-st wait">Progress update sent on ' + hsD(e.submitted_at) + '. Waiting for management approval.</div>';
+  if(e.status === "approved") return '<div class="hs-st ok">Approved in writing by ' + esc(e.decided_by_name || "management") + ' on ' + hsD(e.decided_at) +
+    (e.decision_note ? ': “' + esc(e.decision_note) + '”' : "") + '</div>';
+  return '<div class="hs-st no">Not approved by ' + esc(e.decided_by_name || "management") + ' on ' + hsD(e.decided_at) + (e.decision_note ? ': “' + esc(e.decision_note) + '”' : "") + '</div>';
+}
+function holdSteps(p){
+  const t = p.today, at = (f, to) => t > to ? "hs-done" : t >= f ? "hs-now" : "";
+  const due = (e, from) => !e && t >= from ? '<div class="hs-st no">Not approved yet. Send your progress update below.</div>' : "";
+  return '<ol class="hs">' +
+    '<li class="' + at(p.stage1_from, p.stage1_to) + '"><b>Days 1 to 30</b> <span class="hs-d">' + hsR(p.stage1_from, p.stage1_to) + '</span>' +
+      '<div>Unpaid. Your position is protected.</div></li>' +
+    '<li class="' + at(p.stage2_from, p.stage2_to) + '"><b>Days 31 to 60</b> <span class="hs-d">' + hsR(p.stage2_from, p.stage2_to) + '</span>' +
+      '<div>Only with a satisfactory progress update and management approval in writing.</div>' + holdExt(p.ext2) + due(p.ext2, p.stage2_from) + '</li>' +
+    '<li class="' + at(p.stage3_from, p.stage3_to) + '"><b>Days 61 to 90</b> <span class="hs-d">' + hsR(p.stage3_from, p.stage3_to) + '</span>' +
+      '<div>Only with a satisfactory progress update, management approval, and your position still being available. ' +
+      'From ' + hsD(p.may_fill_from) + ' the organisation may fill your position permanently.</div>' +
+      holdExt(p.ext3) + (p.ext2 && p.ext2.status === "approved" ? due(p.ext3, p.stage3_from) : "") + '</li>' +
+    '<li class="hs-end' + (t >= p.separation_from ? " hs-now" : "") + '"><b>After 90 days</b> <span class="hs-d">from ' + hsD(p.separation_from) + '</span>' +
+      '<div>Formal separation, in line with your employment contract and labour law. A later return would be a new employment, subject to an available vacancy and management approval.</div></li>' +
+  '</ol>';
+}
 function showHold(h){
   HOLD = h;
   $("gate").classList.add("hidden"); $("app").classList.add("hidden"); $("hold").classList.remove("hidden");
   const name = esc((PROFILE.full_name || "").split(/\s+/)[0] || "");
   const foot = '<div class="hold-foot"><span>Questions? Please speak to the Head of Operations.</span><button onclick="signOut()">Sign out</button></div>';
-  const logo = '<div class="eyebrow">Indefinite leave</div>';
+  const logo = '<div class="eyebrow">Extended unpaid leave</div>';
+  const p = h.plan || null;
   let html;
   if(h.state === "ended"){
-    html = logo + '<h1>Your indefinite leave has ended</h1>' +
+    html = logo + '<h1>Your employment has ended</h1>' +
       '<p>Your employment with Data-Lead Africa ended on ' + holdDate(h.ended_on) + '. Thank you, ' + name + ', for all your work with us.</p>' +
+      '<p>If you would like to work with us again, that would be a new employment, subject to an available vacancy and management approval.</p>' +
       '<p>If you have any questions about your final pay or your documents, please contact the Head of Operations.</p>' + foot;
   } else if(h.state === "returning"){
     html = logo + '<h1>Welcome back soon, ' + name + '</h1>' +
       '<p>You are due back on <b>' + holdDate(h.ended_on) + '</b>. Your account opens again that morning, with your timesheet and everything else.</p>' +
       '<p>We look forward to having you back.</p>' + foot;
   } else if(h.state === "limit_passed"){
-    html = logo + '<h1>Your indefinite leave has reached its limit</h1>' +
-      '<p>Indefinite leave can last no more than three months. Yours reached that limit on <b>' + holdDate(h.limit_on) + '</b>, so it cannot continue.</p>' +
-      '<p>Please contact the Head of Operations about what happens next.</p>' + foot;
+    html = logo + '<h1>Your leave has reached 90 days</h1>' +
+      '<p>Extended unpaid leave can last no more than 90 days. Yours reached that limit on <b>' + holdDate(h.limit_on) + '</b>.</p>' +
+      '<p>Under the policy this leads to formal separation, in line with your employment contract and labour law. The Head of Operations will contact you. ' +
+      'A later return would be a new employment, subject to an available vacancy and management approval.</p>' + foot;
   } else {
     const asked = h.request_at
       ? '<div class="alert ok" style="margin-top:0"><b>You have asked to come back from ' + holdDate(h.request_from) + '.</b>' +
@@ -3560,13 +3602,39 @@ function showHold(h){
           (h.request_note ? '<br><i>“' + esc(h.request_note) + '”</i>' : '') + '</div>' +
         '<button onclick="holdForm(true)" id="hd-change">Change my request</button>'
       : "";
+    // the progress update and the next extension
+    let ext = "";
+    if(p){
+      const nx = p.next_stage, pend = nx ? p["ext" + nx] : null, to = nx === 2 ? p.stage2_to : p.stage3_to;
+      if(nx){
+        ext = '<div class="hold-req"><h3>Progress update and extension</h3>' +
+          '<p style="font-size:13px;color:var(--muted)">Extensions are not automatic. Tell us how things are going and when you expect to return. ' +
+            'Management approves or declines in writing, and you will see the decision here.</p>' +
+          (pend && pend.status === "pending"
+            ? '<div class="alert info" style="margin-top:0"><b>Sent on ' + hsD(pend.submitted_at) + ': extension to ' + hsD(to) + '.</b>Waiting for management approval.' +
+                '<br><i>“' + esc(pend.progress_update) + '”</i></div><button onclick="holdExtForm(true)" id="hx-change">Change my update</button>' : "") +
+          '<div id="hx-form"' + (pend && pend.status === "pending" ? ' class="hidden"' : "") + '>' +
+            '<div class="fld"><label for="hx-upd">Your progress update</label>' +
+              '<textarea id="hx-upd" rows="4" placeholder="How things are going, and when you expect to be able to return">' + esc(pend && pend.status === "pending" ? pend.progress_update : "") + '</textarea></div>' +
+            (nx === 3 ? '<p style="font-size:12.5px;color:var(--muted);margin-top:-4px">Days 61 to 90 also depend on your position still being available.</p>' : "") +
+            '<div id="hx-msg"></div>' +
+            '<button class="btn-primary" style="width:100%" id="hx-btn" onclick="holdExtSend()">Apply to extend to ' + hsD(to) + '</button>' +
+          '</div></div>';
+      } else if(p.ext3 && p.ext3.status === "approved"){
+        ext = '<div class="alert ok"><b>Approved to day 90.</b>That is the most the policy allows. Your last possible day is ' + holdDate(p.stage3_to) + '.</div>';
+      } else {
+        ext = '<div class="alert err"><b>Your extension was not approved.</b>Please speak to the Head of Operations about what happens next.</div>';
+      }
+    }
     html = logo + '<h1>Your account is on hold</h1>' +
-      '<p>' + name + ', you have been on indefinite leave since <b>' + holdDate(h.starts_on) + '</b>. ' +
+      '<p>' + name + ', you have been on extended unpaid leave since <b>' + holdDate(h.starts_on) + '</b>' +
+        (p ? ': today is <b>day ' + p.day + ' of 90</b>' : "") + '. ' +
         'While you are away there is no timesheet to fill in, and this time is unpaid.</p>' +
-      '<div class="alert warn"><b>Coming back depends on a position being available.</b>' +
-        'While you are away, we may need to fill your role, so we cannot promise that a post will be open when you are ready to return.</div>' +
-      '<div class="alert info">Indefinite leave can last no more than three months. The last possible day is <strong>' + holdDate(h.limit_on) + '</strong>' +
-        (Number(h.days_left) > 0 ? ', ' + h.days_left + ' days from now' : '') + '. After that, it cannot continue.</div>' +
+      (p && p.uncovered ? '<div class="alert warn"><b>Your approved leave ran to ' + hsD(p.covered_until) + '.</b>' +
+          (p.next_stage && p["ext" + p.next_stage] && p["ext" + p.next_stage].status === "pending"
+            ? 'Your application for the next period is with management.' : 'To continue, send your progress update and apply for an extension below.') + '</div>' : "") +
+      (p ? holdSteps(p) : '<div class="alert info">Extended unpaid leave can last no more than 90 days. The last possible day is <strong>' + holdDate(h.limit_on) + '</strong>.</div>') +
+      ext +
       '<div class="hold-req"><h3>Ready to come back?</h3>' +
         '<p style="font-size:13px;color:var(--muted)">Tell us when you could return. We will check whether a position is available and come back to you.</p>' +
         asked +
@@ -3582,6 +3650,7 @@ function showHold(h){
   $("hold-card").innerHTML = html;
 }
 function holdForm(on){ $("hd-form").classList.toggle("hidden", !on); const c = $("hd-change"); if(c) c.classList.add("hidden"); }
+function holdExtForm(on){ $("hx-form").classList.toggle("hidden", !on); const c = $("hx-change"); if(c) c.classList.add("hidden"); }
 async function holdAsk(){
   const from = val("hd-from");
   if(!from){ msg("hd-msg", "err", "Choose a date", "From when could you come back?"); return; }
@@ -3593,7 +3662,18 @@ async function holdAsk(){
   if(h) showHold(h);
   toast("Sent. The office will be in touch.");
 }
-window.holdForm = holdForm; window.holdAsk = holdAsk;
+async function holdExtSend(){
+  const upd = (val("hx-upd") || "").trim(), label = $("hx-btn").textContent;
+  if(upd.length < 40){ msg("hx-msg", "err", "Please write a little more", "How things are going, and when you expect to be able to return."); return; }
+  btn("hx-btn", true, "Sending");
+  const { data, error } = await db.rpc("submit_hold_extension", { p_update: upd });
+  btn("hx-btn", false, label);
+  if(error){ msg("hx-msg", "err", "Not sent", error.message); return; }
+  const { data: h } = await db.rpc("my_hold");
+  if(h) showHold(h);
+  toast((data || "Sent") + ". Management will reply here.");
+}
+window.holdForm = holdForm; window.holdAsk = holdAsk; window.holdExtForm = holdExtForm; window.holdExtSend = holdExtSend;
 
 // ============================================================
 // OVERTIME: ASKED FOR, THEN APPROVED
@@ -4307,12 +4387,12 @@ const LVP_MSG = {
             on_leave:"On approved unpaid leave.",
             back:"Back from unpaid leave. A quick catch-up will help." } },
   indefinite: { tone:"plain",
-    me:   { upcoming:"Your indefinite leave starts soon. Coming back depends on a position being available.",
-            on_leave:"Coming back depends on a position being available. Indefinite leave cannot run beyond three months.",
+    me:   { upcoming:"Your extended unpaid leave starts soon. Please hand over your work before you go.",
+            on_leave:"Unpaid. Days 31 to 90 each need a progress update and management approval. It cannot run beyond 90 days.",
             back:"Welcome back." },
-    them: { upcoming:"Indefinite leave starts soon. Agree a handover before they go.",
-            on_leave:"On indefinite leave, unpaid. Their return depends on a position being available, and it cannot run beyond three months.",
-            back:"Back from indefinite leave. Plan a return-to-work chat." } },
+    them: { upcoming:"Extended unpaid leave starts soon. Agree a formal handover before they go.",
+            on_leave:"On extended unpaid leave. Days 31 to 90 each need a progress update and approval in writing; from day 61 the position may be filled. It cannot run beyond 90 days.",
+            back:"Back from extended unpaid leave. Plan a return-to-work chat." } },
   administrative: { tone:"plain",
     me:   { upcoming:"You are on administrative leave while a matter is looked into. It is not a penalty. If you have any questions, please contact the CEO's office.",
             on_leave:"You are on administrative leave while a matter is looked into. It is not a penalty. If you have any questions, please contact the CEO's office.",
@@ -4351,11 +4431,11 @@ function lvpCard(r, opts){
            '<span><b>' + total + '</b> working ' + (total === 1 ? "day" : "days") + '</span>';
     dates = 'Last day ' + lvpD(r.ends_on, true) + ' · back on ' + lvpD(r.resume_on, true);
   } else if(r.kind === "indefinite" && r.phase === "on_leave"){
-    head = opts.self ? "You are on indefinite leave" : who;
+    head = opts.self ? "You are on extended unpaid leave" : who;
     backK = "Return"; backV = "If a post is free";
     nums = '<span><b>' + used + '</b> working ' + (used === 1 ? "day" : "days") + ' so far</span>' +
-           '<span><b>' + left + '</b> working ' + (left === 1 ? "day" : "days") + ' to the three-month limit</span>';
-    dates = 'Started ' + lvpD(r.starts_on) + ' \u00b7 three-month limit ' + lvpD(r.ends_on, true);
+           '<span><b>' + left + '</b> working ' + (left === 1 ? "day" : "days") + ' to day 90</span>';
+    dates = 'Started ' + lvpD(r.starts_on) + ' \u00b7 day 90 is ' + lvpD(r.ends_on, true);
   } else if(r.phase === "on_leave"){
     const back = lvpGap(today, r.resume_on);
     head = opts.self ? "You are on " + esc((r.label || "leave").toLowerCase()) : who;
