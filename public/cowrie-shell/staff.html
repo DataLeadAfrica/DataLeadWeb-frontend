@@ -465,6 +465,27 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 .mp-act button{flex:1 1 200px}
 .mp-done{display:inline-block;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:99px;padding:2px 10px;margin-left:6px;vertical-align:middle}
 @media (max-width:620px){ .mp-row{grid-template-columns:1fr 110px} .mp-row textarea{grid-column:1/-1} .mp-tick{padding-top:4px} }
+/* ---------- season's greetings from the CEO (shows 29 Dec 2026 to 7 Jan 2027) ---------- */
+.xmas{position:relative;overflow:hidden;border-radius:var(--radius-lg);margin-bottom:18px;color:#fdf6ea;
+  background:radial-gradient(120% 140% at 100% 0%,#2f7a55 0%,#174f37 45%,#0f3626 100%);
+  box-shadow:0 10px 30px -18px rgba(15,54,38,.8);padding:26px 28px 22px}
+.xmas .xm-art{position:absolute;right:-6px;top:-4px;width:230px;height:150px;pointer-events:none;opacity:.95}
+.xmas .xm-eye{font-family:var(--display-md);text-transform:uppercase;letter-spacing:.16em;font-size:11px;color:#f5c869;margin-bottom:8px}
+.xmas h2{font-family:var(--display);font-size:clamp(26px,4.4vw,36px);line-height:1.05;letter-spacing:-.02em;color:#fff;margin:0 0 12px;max-width:72%}
+.xmas p{font-size:14.5px;line-height:1.65;color:#e8efe9;max-width:620px;margin:0 0 10px}
+.xmas p b{color:#fff;font-weight:600}
+.xmas .xm-sign{margin-top:16px;padding-top:14px;border-top:1px solid rgba(245,200,105,.28);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.xmas .xm-sign i{display:block;font-family:var(--display-md);font-style:normal;color:#fff;font-size:15px}
+.xmas .xm-sign small{color:#b9d0c2;font-size:12px}
+.xmas .xm-x{position:absolute;right:12px;top:10px;z-index:2;background:rgba(255,255,255,.12);border:0;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;line-height:30px;padding:0;cursor:pointer}
+.xmas .xm-x:hover{background:rgba(255,255,255,.22)}
+.xmas .xm-prev{display:inline-block;background:rgba(245,200,105,.18);color:#f5c869;font-size:11.5px;border-radius:999px;padding:3px 10px;margin-bottom:10px}
+.xmas.xm-small{padding:18px 20px 16px;margin:16px 0}
+.xmas.xm-small h2{font-size:22px;max-width:80%}
+.xmas.xm-small p,.hold-card .xmas p{font-size:13.5px;color:#e8efe9;margin:0 0 10px}
+.hold-card .xmas h2{color:#fff}
+.xmas.xm-small .xm-art{width:160px;height:105px}
+@media (max-width:560px){ .xmas{padding:22px 18px 18px} .xmas h2{max-width:100%} .xmas .xm-art{opacity:.35} }
 /* ---------- account on hold (extended unpaid leave) ---------- */
 .hold{min-height:100vh;display:grid;place-items:center;padding:24px}
 .hold-card{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-lg);padding:30px}
@@ -645,6 +666,7 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
   <div id="dc-banner"></div>
 
   <section id="v-home">
+    <div id="xmas"></div>
     <div id="nudge"></div>
     <div id="ret-home"></div>
 
@@ -1806,6 +1828,7 @@ async function enterApp(){
   tmHome().catch(e => console.warn("13th month:", e));
   retHome().catch(e => console.warn("returned months:", e));
   loadMyDiscipline();       // the red banner, if anything is open
+  xmasHome();               // season's greetings from the CEO, until 7 January
 
   // Load the approvals queue for everybody. The three views behind it
   // already decide who may see what, through can_approve_for, so asking
@@ -3542,6 +3565,57 @@ async function mpSave(andSign){
 window.mpTick = mpTick; window.mpCopy = mpCopy; window.mpSave = mpSave;
 
 // ============================================================
+// SEASON'S GREETINGS FROM THE CEO
+// A personal note to everyone, from 29 Dec 2026 to 7 Jan 2027 (Lagos
+// time). It can be closed; closing is remembered on that device.
+// The CEO sees a preview with his own name.
+// ============================================================
+const XMAS = { from: "2026-12-29", to: "2027-01-07", key: "dla-greetings-2026" };
+function xmasOn(){
+  const t = new Date(Date.now() + 3600e3).toISOString().slice(0,10);   // Lagos is UTC+1
+  return t >= XMAS.from && t <= XMAS.to ? t : null;
+}
+function xmasHtml(pr, small){
+  const t = xmasOn(); if(!t) return "";
+  const first = esc(((pr.full_name || "").trim().split(/\s+/)[0]) || "");
+  const newYear = t >= "2027-01-01";
+  const dept = (pr.department || "").trim();
+  const role = dept ? "with the " + esc(dept) + " team" : "";
+  const ceo = (pr.roles || []).includes("super_admin");
+  const art = '<svg class="xm-art" viewBox="0 0 230 150" aria-hidden="true">' +
+      '<g stroke="#f5c869" stroke-width="1.2" opacity=".55"><line x1="70" y1="0" x2="70" y2="46"/><line x1="128" y1="0" x2="128" y2="70"/><line x1="186" y1="0" x2="186" y2="34"/></g>' +
+      '<circle cx="70" cy="58" r="12" fill="#c9541e"/><rect x="65" y="43" width="10" height="5" rx="1" fill="#f5c869"/><path d="M62 54 q8 -5 16 0" stroke="#fde9da" stroke-width="1.5" fill="none" opacity=".7"/>' +
+      '<circle cx="128" cy="84" r="15" fill="#f5c869"/><rect x="122" y="66" width="12" height="6" rx="1" fill="#fde9da"/><path d="M118 80 q10 -6 20 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6"/>' +
+      '<circle cx="186" cy="45" r="10" fill="#f56e0f"/><rect x="182" y="32" width="8" height="4" rx="1" fill="#f5c869"/>' +
+      '<g fill="#f5c869"><path d="M30 30 l2.2 5 5 2.2 -5 2.2 -2.2 5 -2.2 -5 -5 -2.2 5 -2.2z"/><path d="M100 22 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6 -3.6 -3.6 -1.6 3.6 -1.6z" opacity=".8"/>' +
+      '<path d="M212 96 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8 -4 -4 -1.8 4 -1.8z" opacity=".85"/><path d="M160 120 l1.3 3 3 1.3 -3 1.3 -1.3 3 -1.3 -3 -3 -1.3 3 -1.3z" opacity=".7"/>' +
+      '<circle cx="48" cy="70" r="1.6" opacity=".7"/><circle cx="208" cy="14" r="1.4" opacity=".8"/><circle cx="96" cy="60" r="1.2" opacity=".6"/><circle cx="150" cy="30" r="1.5" opacity=".7"/></g></svg>';
+  return '<div class="xmas' + (small ? " xm-small" : "") + '" id="xmas-card">' + art +
+    (small ? "" : '<button class="xm-x" title="Close" aria-label="Close" onclick="xmasClose()">&times;</button>') +
+    (ceo ? '<span class="xm-prev">Preview: each person sees this with their own name and team</span>' : "") +
+    '<div class="xm-eye">Season’s greetings from the CEO</div>' +
+    '<h2>' + (newYear ? "Happy New Year, " : "Merry Christmas, ") + first + '</h2>' +
+    '<p>Thank you for everything you gave to Data-Lead Africa in 2026. ' +
+      (role ? 'Your work ' + role + ' has been part of all we achieved this year, ' : 'Your work has been part of all we achieved this year, ') +
+      'and I am truly grateful for your commitment, your patience and the care you bring to what we do.</p>' +
+    '<p>I wish you and <b>your family</b> a joyful ' + (newYear ? "start to the year" : "Christmas") + ', a restful season with the people you love, ' +
+      'and a happy, healthy and prosperous <b>2027</b>. I look forward to all we will build together in the year ahead.</p>' +
+    '<div class="xm-sign"><span><small>With warm wishes and gratitude,</small><i>Arowolo Ayoola, PhD</i><small>Chief Executive Officer, Data-Lead Africa</small></span>' +
+      '<small>' + (newYear ? "Happy New Year" : "Merry Christmas") + ' from all of us</small></div>' +
+  '</div>';
+}
+function xmasHome(){
+  const box = $("xmas"); if(!box || !PROFILE) return;
+  let shut = false; try { shut = localStorage.getItem(XMAS.key) === "closed"; } catch(e){}
+  box.innerHTML = shut ? "" : xmasHtml(PROFILE, false);
+}
+function xmasClose(){
+  try { localStorage.setItem(XMAS.key, "closed"); } catch(e){}
+  const c = $("xmas-card"); if(c) c.remove();
+}
+window.xmasClose = xmasClose;
+
+// ============================================================
 // ACCOUNT ON HOLD: EXTENDED UNPAID LEAVE  (the 30 / 60 / 90-day policy)
 // Set from Admin. While on leave, this screen is all the person sees:
 // the dates of each stage, a progress update to apply for each
@@ -3629,7 +3703,7 @@ function showHold(h){
         ext = '<div class="alert err"><b>Your extension was not approved.</b>Please speak to the Head of Operations about what happens next.</div>';
       }
     }
-    html = logo + '<h1>Your account is on hold</h1>' +
+    html = xmasHtml(PROFILE || {}, true) + logo + '<h1>Your account is on hold</h1>' +
       '<p>' + name + ', you have been on extended unpaid leave since <b>' + holdDate(h.starts_on) + '</b>' +
         (p ? ': today is <b>day ' + p.day + ' of 90</b>' : "") + '. ' +
         'While you are away there is no timesheet to fill in, and this time is unpaid.</p>' +
