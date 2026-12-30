@@ -480,6 +480,13 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 .xmas .xm-x{position:absolute;right:12px;top:10px;z-index:2;background:rgba(255,255,255,.12);border:0;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;line-height:30px;padding:0;cursor:pointer}
 .xmas .xm-x:hover{background:rgba(255,255,255,.22)}
 .xmas .xm-prev{display:inline-block;background:rgba(245,200,105,.18);color:#f5c869;font-size:11.5px;border-radius:999px;padding:3px 10px;margin-bottom:10px}
+.xm-modal{position:fixed;inset:0;z-index:9999;background:rgba(10,30,20,.62);display:flex;align-items:center;justify-content:center;padding:18px;animation:xmIn .25s ease-out}
+.xm-box{width:100%;max-width:680px;max-height:calc(100vh - 36px);overflow:auto;border-radius:var(--radius-lg);background:#0f3626;box-shadow:0 30px 80px -20px rgba(0,0,0,.55)}
+.xm-box .xmas{margin:0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;box-shadow:none}
+.xm-go{background:#0f3626;padding:0 28px 24px;display:flex;justify-content:flex-end}
+.xm-go .btn-primary{min-width:220px}
+@keyframes xmIn{from{opacity:0}to{opacity:1}}
+@media (max-width:560px){ .xm-go{padding:0 18px 18px} .xm-go .btn-primary{width:100%} }
 .xmas.xm-small{padding:18px 20px 16px;margin:16px 0}
 .xmas.xm-small h2{font-size:22px;max-width:80%}
 .xmas.xm-small p,.hold-card .xmas p{font-size:13.5px;color:#e8efe9;margin:0 0 10px}
@@ -3604,14 +3611,26 @@ function xmasHtml(pr, small){
     '<div class="xm-sign"><span><small>With heartfelt appreciation,</small><i>Dr. Ayoola Abimbola</i><small>Founder &amp; Lead Partner<br>Data-Lead Africa</small></span></div>' +
   '</div>';
 }
+// opens by itself over the portal when they sign in (once per visit); they close it to carry on
 function xmasHome(){
-  const box = $("xmas"); if(!box || !PROFILE) return;
-  let shut = false; try { shut = localStorage.getItem(XMAS.key) === "closed"; } catch(e){}
-  box.innerHTML = shut ? "" : xmasHtml(PROFILE, false);
+  if($("xmas-modal")) return;
+  let seen = false; try { seen = sessionStorage.getItem(XMAS.key) === "seen"; } catch(e){}
+  const card = seen ? "" : xmasHtml(PROFILE || {}, false);
+  if(!card) return;
+  const m = document.createElement("div");
+  m.id = "xmas-modal"; m.className = "xm-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "Season’s greetings");
+  m.innerHTML = '<div class="xm-box">' + card + '<div class="xm-go"><button class="btn-primary" onclick="xmasClose()">Continue to my portal</button></div></div>';
+  document.body.appendChild(m);
+  document.body.style.overflow = "hidden";
+  document.addEventListener("keydown", xmasEsc);
+  setTimeout(() => { const b = m.querySelector(".xm-go button"); if(b) b.focus({ preventScroll: true }); m.querySelector(".xm-box").scrollTop = 0; }, 50);
 }
+function xmasEsc(e){ if(e.key === "Escape") xmasClose(); }
 function xmasClose(){
-  try { localStorage.setItem(XMAS.key, "closed"); } catch(e){}
-  const c = $("xmas-card"); if(c) c.remove();
+  try { sessionStorage.setItem(XMAS.key, "seen"); } catch(e){}
+  const m = $("xmas-modal"); if(m) m.remove();
+  document.body.style.overflow = "";
+  document.removeEventListener("keydown", xmasEsc);
 }
 window.xmasClose = xmasClose;
 
@@ -3703,7 +3722,7 @@ function showHold(h){
         ext = '<div class="alert err"><b>Your extension was not approved.</b>Please speak to the Head of Operations about what happens next.</div>';
       }
     }
-    html = xmasHtml(PROFILE || {}, true) + logo + '<h1>Your account is on hold</h1>' +
+    html = logo + '<h1>Your account is on hold</h1>' +
       '<p>' + name + ', you have been on extended unpaid leave since <b>' + holdDate(h.starts_on) + '</b>' +
         (p ? ': today is <b>day ' + p.day + ' of 90</b>' : "") + '. ' +
         'While you are away there is no timesheet to fill in, and this time is unpaid.</p>' +
@@ -3725,6 +3744,7 @@ function showHold(h){
         '</div></div>' + foot;
   }
   $("hold-card").innerHTML = html;
+  if(h.state === "on_hold") xmasHome();
 }
 function holdForm(on){ $("hd-form").classList.toggle("hidden", !on); const c = $("hd-change"); if(c) c.classList.add("hidden"); }
 function holdExtForm(on){ $("hx-form").classList.toggle("hidden", !on); const c = $("hx-change"); if(c) c.classList.add("hidden"); }
