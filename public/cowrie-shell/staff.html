@@ -3580,6 +3580,7 @@ function xmasOn(){
 }
 function xmasHtml(pr, small){
   const t = xmasOn(); if(!t) return "";
+  if(!(GREET && GREET.message)) return "";   // only the personal notes the CEO has approved are shown
   const first = esc((GREET && GREET.name) || ((pr.full_name || "").trim().split(/\s+/)[0]) || "");
   const newYear = t >= "2027-01-01";
   const dept = (pr.department || "").trim();
