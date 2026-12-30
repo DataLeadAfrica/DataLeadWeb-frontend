@@ -1837,7 +1837,7 @@ async function enterApp(){
   tmHome().catch(e => console.warn("13th month:", e));
   retHome().catch(e => console.warn("returned months:", e));
   loadMyDiscipline();       // the red banner, if anything is open
-  xmasHome();               // season's greetings from the CEO, until 7 January
+  xmasHome();               // season's greetings from the CEO, until 16 January
 
   // Load the approvals queue for everybody. The three views behind it
   // already decide who may see what, through can_approve_for, so asking
@@ -3575,11 +3575,11 @@ window.mpTick = mpTick; window.mpCopy = mpCopy; window.mpSave = mpSave;
 
 // ============================================================
 // SEASON'S GREETINGS FROM THE CEO
-// A personal note to everyone, from 29 Dec 2026 to 7 Jan 2027 (Lagos
+// A personal note to everyone, from 29 Dec 2026 to 16 Jan 2027 (Lagos
 // time). It can be closed; closing is remembered on that device.
 // The CEO sees a preview with his own name.
 // ============================================================
-const XMAS = { from: "2026-12-29", to: "2027-01-07", key: "dla-greetings-2026" };
+const XMAS = { from: "2026-12-29", to: "2027-01-16", key: "dla-greetings-2026" };   // long enough for everyone back from the holidays
 let GREET = null;   // { name, message }: the personal note written for this person
 function xmasOn(){
   const t = new Date(Date.now() + 3600e3).toISOString().slice(0,10);   // Lagos is UTC+1
@@ -3604,7 +3604,7 @@ function xmasHtml(pr, small){
   return '<div class="xmas' + (small ? " xm-small" : "") + '" id="xmas-card">' + art +
     (small ? "" : '<button class="xm-x" title="Close" aria-label="Close" onclick="xmasClose()">&times;</button>') +
     '<div class="xm-eye">Season’s greetings</div>' +
-    '<h2>' + (newYear ? "Happy New Year, " : "Merry Christmas, ") + first + '</h2>' +
+    '<h2>' + (newYear ? "Happy New Year, " : "Compliments of the season, ") + first + '</h2>' +
     String(GREET.message).split(/\n\s*\n/).map(x => '<p>' + esc(x.trim()) + '</p>').join("") +
     '<p>Thank you for being part of my journey and the Data-Lead Africa story in 2026.</p>' +
     '<p>May 2027 be a beautiful and rewarding year for you and your loved ones, filled with good health, happiness, prosperity and countless reasons to be grateful.</p>' +
