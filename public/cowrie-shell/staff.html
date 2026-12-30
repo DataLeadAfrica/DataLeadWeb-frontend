@@ -3596,17 +3596,12 @@ function xmasHtml(pr, small){
       '<circle cx="48" cy="70" r="1.6" opacity=".7"/><circle cx="208" cy="14" r="1.4" opacity=".8"/><circle cx="96" cy="60" r="1.2" opacity=".6"/><circle cx="150" cy="30" r="1.5" opacity=".7"/></g></svg>';
   return '<div class="xmas' + (small ? " xm-small" : "") + '" id="xmas-card">' + art +
     (small ? "" : '<button class="xm-x" title="Close" aria-label="Close" onclick="xmasClose()">&times;</button>') +
-    (ceo ? '<span class="xm-prev">Preview: each person sees their own personal note from you, with their name</span>' : "") +
-    '<div class="xm-eye">Season’s greetings from the CEO</div>' +
+    '<div class="xm-eye">Season’s greetings</div>' +
     '<h2>' + (newYear ? "Happy New Year, " : "Merry Christmas, ") + first + '</h2>' +
-    (GREET && GREET.message ? '<p>' + esc(GREET.message) + '</p>' :
-    '<p>Thank you for everything you gave to Data-Lead Africa in 2026. ' +
-      (role ? 'Your work ' + role + ' has been part of all we achieved this year, ' : 'Your work has been part of all we achieved this year, ') +
-      'and I am truly grateful for your commitment, your patience and the care you bring to what we do.</p>') +
-    '<p>I wish you and <b>your family</b> a joyful ' + (newYear ? "start to the year" : "Christmas") + ', a restful season with the people you love, ' +
-      'and a happy, healthy and prosperous <b>2027</b>. I look forward to all we will build together in the year ahead.</p>' +
-    '<div class="xm-sign"><span><small>With warm wishes and gratitude,</small><i>Arowolo Ayoola, PhD</i><small>Chief Executive Officer, Data-Lead Africa</small></span>' +
-      '<small>' + (newYear ? "Happy New Year" : "Merry Christmas") + ' from all of us</small></div>' +
+    String(GREET.message).split(/\n\s*\n/).map(x => '<p>' + esc(x.trim()) + '</p>').join("") +
+    '<p>Thank you for being part of my journey and the Data-Lead Africa story in 2026.</p>' +
+    '<p>May 2027 be a beautiful and rewarding year for you and your loved ones, filled with good health, happiness, prosperity and countless reasons to be grateful.</p>' +
+    '<div class="xm-sign"><span><small>With heartfelt appreciation,</small><i>Dr. Ayoola Abimbola</i><small>Founder &amp; Lead Partner<br>Data-Lead Africa</small></span></div>' +
   '</div>';
 }
 function xmasHome(){
