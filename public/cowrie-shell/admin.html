@@ -575,7 +575,15 @@ body.sv-open{overflow:hidden}
 .jv-d{position:absolute;top:8px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .jv-f{position:absolute;top:8px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);border:2px dashed var(--amber);background:#fff}
 .jv-d.k-start{background:var(--ink)} .jv-d.k-type{background:var(--orange)} .jv-d.k-confirm{background:#2f6fb0} .jv-d.k-pay{background:var(--green)}
-.jv-d.k-promotion{background:var(--clay)} .jv-d.k-role{background:#8a5b0b} .jv-d.k-bonus{background:#7b5ea7} .jv-d.k-end{background:var(--red)}
+.jv-d.k-promotion{background:var(--clay)} .jv-d.k-role{background:#8a5b0b} .jv-d.k-bonus{background:#7b5ea7} .jv-d.k-end{background:var(--red)} .jv-d.k-grade{background:#4f6d7a}
+.gr-wrap{overflow-x:auto}
+table.gr-t{width:100%;border-collapse:collapse;font-size:12.5px;min-width:760px}
+table.gr-t th{font-weight:600;text-align:right;padding:6px 8px;border-bottom:1px solid var(--ink);color:var(--muted);font-size:11.5px}
+table.gr-t th:first-child,table.gr-t td:first-child{text-align:left}
+table.gr-t td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.gr-t td:first-child small{display:block;color:var(--faint);font-size:11px;white-space:normal}
+.nh-out{margin-top:14px;padding:14px 16px;border-radius:10px;background:#fcfaf6;border:1px solid var(--line);font-size:13.5px;line-height:1.55}
+.nh-out b.big{font-family:var(--display);font-size:20px;font-weight:500;display:block;margin-bottom:2px;background:none;padding:0}
 .jv-st{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
 .jv-tag{font-size:11.5px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted);background:#fff;line-height:1.45}
 .jv-tag.red{color:var(--red);background:var(--red-bg);border-color:#efc4c4}
@@ -837,10 +845,23 @@ body.sv-open{overflow:hidden}
         <button class="btn-primary" onclick="togglePromo()">Promote or change pay</button></div>
       </div>
       <div class="money" id="p-money">&mdash;</div>
+      <div id="p-grade" style="font-size:13px;color:var(--muted);margin:4px 0 8px;line-height:1.5"></div>
       <div class="hist" id="p-hist"></div>
       <div id="p-ot"></div>
 
       <div id="promo" class="hidden" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--line)">
+        <div id="pr-grade-box" class="hidden">
+          <div class="grid2">
+            <div class="fld"><label for="pr-level">Level</label><select id="pr-level" onchange="prLevel()"></select></div>
+            <div class="fld"><label for="pr-step">Step</label><select id="pr-step" onchange="prStep()"></select></div>
+          </div>
+          <div id="pr-gnote" style="font-size:12.5px;color:var(--muted);margin:-4px 0 12px;line-height:1.5"></div>
+          <label class="check" id="pr-keep-row">
+            <input type="checkbox" id="pr-keep" onchange="prStep()">
+            <span>Correct their grade only, keep their pay as it is
+              <small>To place someone on the grades, or to put right a mistake. No pay record is written and no email goes.</small></span>
+          </label>
+        </div>
         <div class="grid2">
           <div class="fld"><label>New job title (leave blank if pay only)</label><input id="pr-title"></div>
           <div class="fld"><label>New monthly gross</label><input id="pr-gross" type="number" oninput="promoCalc()"></div>
@@ -1365,14 +1386,43 @@ body.sv-open{overflow:hidden}
     <button class="back" onclick="go('hub')">&larr; Admin</button>
     <h1 style="font-size:27px;margin-bottom:4px">Pay and progression</h1>
     <p style="color:var(--muted);font-size:13.5px;margin-bottom:14px">Everyone&rsquo;s time here on one line, with what is coming up.
-      A pay review becomes possible six months after a person&rsquo;s last rise and is due at twelve (Handbook 5.5: depending on performance and funds).
-      Probation decisions are due three months after the start (3.6). Promotion can be considered after a year in the role (5.6). Tap a row for the details.</p>
+      A review falls six months after each person&rsquo;s last pay rise: one step up, or two for outstanding performance, depending on performance and funds.
+      After the top step of a level, the next move is a promotion to Step 1 of the next level. Probation decisions are due three months after the start (Handbook 3.6).
+      Tap a row for the details. To move someone, open their page and use <b>Promote or change pay</b>.</p>
     <div class="jv-chips" id="jv-chips"></div>
     <div class="panel" style="padding:0;overflow:hidden">
       <div class="jv-axis" id="jv-axis" style="padding-top:14px"></div>
       <div id="jv-rows"><p style="color:var(--faint);font-size:13px;padding:16px">Loading&hellip;</p></div>
     </div>
     <div class="jv-legend" id="jv-legend"></div>
+
+    <div class="panel" style="margin-top:22px">
+      <div class="panel-head"><div><h3>Salary grades</h3>
+        <div class="ps">Monthly gross, in naira. Steps are 8% apart. &#8358;80,000 (Level 0, Step 1) is the minimum wage.
+          Level 7 is kept for the Lead Partner. Interns are not on the grades. Staff see only their own level and step, never this table.</div></div></div>
+      <div class="gr-wrap" id="gr-table"><p style="color:var(--faint);font-size:13px">Loading&hellip;</p></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><div><h3>Place a new hire</h3>
+        <div class="ps">Where they would be if they had joined as a fresh graduate (or, without a degree, on Level 0) and moved up one step every six months.
+          A guide for the offer: the decision is still yours.</div></div></div>
+      <div class="grid2">
+        <div class="fld"><label for="nh-q">Highest qualification</label><select id="nh-q" onchange="nhCalc()">
+          <option value="none">No degree (for example secondary school)</option>
+          <option value="grad" selected>First degree or HND</option>
+          <option value="masters">Master&rsquo;s</option>
+          <option value="phd">PhD</option></select></div>
+        <div class="fld"><label for="nh-cap">Level of the job they are hired into</label><select id="nh-cap" onchange="nhCalc()"></select></div>
+      </div>
+      <div class="grid2">
+        <div class="fld"><label for="nh-rel">Years of relevant experience</label><input id="nh-rel" type="number" min="0" step="0.5" value="0" oninput="nhCalc()"></div>
+        <div class="fld"><label for="nh-oth">Years of other experience <small style="color:var(--faint)">(counts half)</small></label><input id="nh-oth" type="number" min="0" step="0.5" value="0" oninput="nhCalc()"></div>
+      </div>
+      <label class="check" id="nh-phd-row"><input type="checkbox" id="nh-phdrel" checked onchange="nhCalc()">
+        <span>The PhD is relevant to the job <small>A relevant PhD counts as 3 years of experience; otherwise 1, like a Master&rsquo;s.</small></span></label>
+      <div id="nh-out" class="nh-out"></div>
+    </div>
   </section>
 
   <section id="v-policies" class="hidden">
@@ -3091,6 +3141,7 @@ async function pTargets(id){
 }
 
 async function pPay(id){
+  pGrade(id);
   const { data, error } = await db.rpc("pay_history_for", { p_staff: id });
   if(error){
     $("p-money").textContent = "\u2014";
@@ -3161,15 +3212,130 @@ async function pComplete(id){
 }
 
 // ============================================================
+// SALARY GRADES (script 53)
+// Level 0 has 8 steps, Levels 1 to 7 have 5. Steps are 8% apart.
+// The database keeps the table (pay_grades) and each person's level and
+// step (staff_grades); admin_set_grade moves someone and sets their pay
+// to the step's rate. Staff see their own level and step, never amounts.
+// ============================================================
+let GR = null, P_GRADE = null;
+const GR_WHO = { 0:"non-graduate roles, corps members", 1:"fresh graduates", 7:"Lead Partner" };
+async function grLoad(){
+  if(GR) return GR;
+  const { data, error } = await db.from("pay_grades").select("level,step,monthly_gross").order("level").order("step");
+  if(error) throw new Error(error.message);
+  if(!data || !data.length) throw new Error("The salary grades are not set up yet (script 53).");
+  GR = data.map(r => ({ level: Number(r.level), step: Number(r.step), pay: Number(r.monthly_gross) }));
+  return GR;
+}
+const grRate = (l, st) => (GR.find(g => g.level === Number(l) && g.step === Number(st)) || {}).pay;
+const grIdx = (l, st) => GR.findIndex(g => g.level === Number(l) && g.step === Number(st));
+const grTop = l => Math.max(...GR.filter(g => g.level === Number(l)).map(g => g.step));
+const grName = (l, st) => "Level " + l + ", Step " + st;
+
+async function pGrade(id){
+  const el = $("p-grade"); if(!el) return;
+  el.innerHTML = ""; P_GRADE = null;
+  const { data, error } = await db.rpc("staff_journey", { p_staff: id });
+  if(error || !data || !data.outlook || data.outlook.next_review === undefined) return;   // script 53 not run yet
+  if(!P || P.id !== id) return;
+  const o = P_GRADE = Object.assign({ today: data.today }, data.outlook);
+  if(o.grade_level === null || o.grade_level === undefined){
+    if(o.category === "employee") el.innerHTML = '<span class="jv-tag amber">Not on the salary grades yet</span> Use <b>Promote or change pay</b> to place them.';
+    return;
+  }
+  let t = '<b style="color:var(--ink);font-weight:600">' + grName(o.grade_level, o.grade_step) + '</b>' +
+    (o.grade_pay ? ' \u00b7 step rate ' + N(o.grade_pay) : "") + ' \u00b7 since ' + fmtDate(o.grade_since);
+  if(o.scheduled_on) t += '<br>Moving to ' + grName(o.scheduled_level, o.scheduled_step) + (o.scheduled_pay ? ' (' + N(o.scheduled_pay) + ')' : "") + ' on ' + fmtDate(o.scheduled_on);
+  if(o.next_review && o.next_level !== null && o.next_level !== undefined)
+    t += '<br>Next review ' + fmtDate(o.next_review) + (o.pay_state === "due" ? ' <span class="jv-tag red">due now</span>' : "") + ': ' +
+      (o.next_move === "promotion" ? "promotion to " : "") + grName(o.next_level, o.next_step) + (o.next_pay ? ' (' + N(o.next_pay) + ')' : "");
+  else if(o.next_move === "top") t += '<br>On the top step of the grades.';
+  el.innerHTML = t;
+}
+
+// ============================================================
 // PROMOTE OR CHANGE PAY
 // The one place in this console where money is written.
+// Choosing a level and step sets the pay to that step's rate.
 // ============================================================
 function togglePromo(){
   const el = $("promo"); el.classList.toggle("hidden");
   if(!el.classList.contains("hidden")){
     set("pr-title", ""); set("pr-gross", P_PAY[0] ? P_PAY[0].monthly_gross : ""); set("pr-reason", "");
     $("pr-msg").innerHTML = ""; promoCalc();
+    prSetup();
   }
+}
+async function prSetup(){
+  const box = $("pr-grade-box");
+  try { await grLoad(); } catch(e){ box.classList.add("hidden"); prOff(); return; }
+  box.classList.remove("hidden");
+  const levels = [...new Set(GR.map(g => g.level))];
+  $("pr-level").innerHTML = '<option value="">Not on the salary grades (enter the pay yourself)</option>' +
+    levels.map(l => '<option value="' + l + '">Level ' + l + (GR_WHO[l] ? " (" + GR_WHO[l] + ")" : "") + '</option>').join("");
+  $("pr-keep").checked = false;
+  const o = P_GRADE || {}, cur = P_PAY[0] ? Number(P_PAY[0].monthly_gross) : 0;
+  let l = "", st = 1;
+  if(["intern","consultant"].includes(P.employment_type)){ /* not on the grades */ }
+  else if(o.next_level !== null && o.next_level !== undefined){ l = o.next_level; st = o.next_step; }       // the usual next move
+  else if(o.grade_level !== null && o.grade_level !== undefined){ l = o.grade_level; st = o.grade_step; }  // corps members, top step
+  else if(P.employment_type === "nysc"){ l = 0; st = 1; $("pr-keep").checked = true; }
+  else if(cur){                                                                                          // not placed yet: by their pay
+    const fit = GR.filter(g => g.level < 7 && g.pay <= cur).pop();
+    if(fit){ l = fit.level; st = fit.step; $("pr-keep").checked = true; }
+  }
+  $("pr-level").value = String(l);
+  if(o.next_review && o.next_review > (o.today || "") && !o.scheduled_on && l !== "") set("pr-eff", o.next_review);   // the review date, if still ahead
+  prLevel(st);
+}
+function prLevel(keepStep){
+  const l = val("pr-level");
+  if(l === null){ $("pr-step").innerHTML = ""; prStep(); return; }
+  const prev = keepStep || 1;                       // a new level starts at Step 1
+  $("pr-step").innerHTML = GR.filter(g => g.level === Number(l))
+    .map(g => '<option value="' + g.step + '">Step ' + g.step + ' \u2014 ' + N(g.pay) + '</option>').join("");
+  $("pr-step").value = String(Math.min(prev, grTop(l)));
+  prStep();
+}
+function prOff(){
+  $("pr-gross").readOnly = false; $("pr-title").disabled = false; $("pr-email").disabled = false; $("pr-gnote").innerHTML = "";
+}
+function prStep(){
+  const l = val("pr-level"), keep = $("pr-keep").checked;
+  const cur = P_PAY[0] ? Number(P_PAY[0].monthly_gross) : 0;
+  $("pr-step").disabled = l === null;
+  $("pr-keep-row").classList.toggle("hidden", l === null);
+  if(l === null){ prOff(); promoCalc(); return; }
+  const st = Number(val("pr-step")), rate = grRate(l, st);
+  $("pr-gross").readOnly = true;
+  if(keep){
+    set("pr-gross", cur || ""); set("pr-title", ""); $("pr-title").disabled = true;
+    $("pr-email").checked = false; $("pr-email").disabled = true;
+  } else {
+    set("pr-gross", rate); $("pr-title").disabled = false; $("pr-email").disabled = false;
+  }
+  // how this compares with where they are now
+  const o = P_GRADE || {};
+  let note = "", up = false;
+  if(o.grade_level !== null && o.grade_level !== undefined){
+    const fromL = o.scheduled_on ? o.scheduled_level : o.grade_level, fromS = o.scheduled_on ? o.scheduled_step : o.grade_step;
+    const d = grIdx(l, st) - grIdx(fromL, fromS);
+    up = Number(l) > Number(fromL);
+    note = (o.scheduled_on ? "Already agreed: " + grName(fromL, fromS) + " from " + fmtDate(o.scheduled_on) + ". " : "Now on " + grName(fromL, fromS) + ". ") +
+      (d === 0 ? "That is the same grade." :
+       d < 0 ? "<b>This is lower than their grade.</b>" :
+       Number(l) > Number(fromL) ? (d === 1 ? "This is a promotion to the next level." : "This is a promotion, " + d + " moves up.") :
+       d === 1 ? "One step up." : d === 2 ? "Two steps up (outstanding performance)." : d + " steps up (more than the usual two).");
+  } else if(P.employment_type !== "nysc"){
+    note = "Not on the grades yet." + (keep ? " This places them without changing their pay; their next move sets it to a step's rate." : "");
+  }
+  if(!keep && cur && rate < cur) note += ' <b style="color:var(--red)">The step\'s rate is below their current pay.</b> To place them without a cut, tick the box below.';
+  $("pr-gnote").innerHTML = note;
+  promoCalc();
+  if(keep) $("pr-email-hint").textContent = "No email: only the grade is recorded. Their pay does not change.";
+  else if(up && !val("pr-title")) $("pr-email-hint").textContent = "They get: \u201cYou have been promoted to Level " + l + ", effective " +
+    (val("pr-eff") ? fmtDate(val("pr-eff")) : "\u2026") + ".\u201d Leave it unticked if you would rather tell them yourself first.";
 }
 
 function promoCalc(){
@@ -3191,7 +3357,12 @@ function promoCalc(){
       'legal weight in Nigeria and normally needs their written agreement. The system will record it, and the ' +
       'email will be plain, not a congratulation. Be sure this is right.</div>';
   } else if(diff === 0){
-    html = '<div class="alert info"><b>No change to pay</b>Only the job title will change.</div>';
+    html = $("pr-keep") && $("pr-keep").checked && val("pr-level") !== null
+      ? '<div class="alert info"><b>No change to pay</b>Only their level and step will be recorded.</div>'
+      : '<div class="alert info"><b>No change to pay</b>Only the job title will change.</div>';
+  } else if(val("pr-level") !== null && !$("pr-grade-box").classList.contains("hidden")){
+    html = '<div class="alert info"><b>' + grName(val("pr-level"), val("pr-step")) + ': ' + N(now) + ' a month</b>' +
+      'The pay is the step\'s rate, set by the salary grades.</div>';
   } else if(val("pr-title")){
     html = pct >= 5 && pct <= 10
       ? '<div class="alert info"><b>Within the Handbook\'s range</b>' +
@@ -3227,6 +3398,9 @@ async function changeSalary(){
   if(diff < 0 && !confirm("This lowers " + P.full_name + "'s pay by " + N(Math.abs(diff)) +
       " a month.\n\nReducing someone's salary normally needs their written agreement. Record it anyway?")) return;
 
+  const lvl = $("pr-grade-box").classList.contains("hidden") ? null : val("pr-level");
+  if(lvl !== null){ await changeGrade(Number(lvl), Number(val("pr-step")), eff, reason, title, gross, diff); return; }
+
   btn("pr-btn", true, "Recording");
   const { error } = await db.rpc("admin_change_salary", {
     p_email: P.email, p_new_gross: gross, p_effective_from: eff,
@@ -3251,6 +3425,35 @@ async function changeSalary(){
   await pPay(P.id); pFacts();
   $("p-sub").textContent = [P.job_title, P.department, P.line_manager ? "reports to " + P.line_manager : null].filter(Boolean).join(" \u00b7 ");
 }
+
+async function changeGrade(lvl, step, eff, reason, title, gross, diff){
+  const keep = $("pr-keep").checked;
+  btn("pr-btn", true, "Recording");
+  const { data, error } = await db.rpc("admin_set_grade", {
+    p_staff: P.id, p_level: lvl, p_step: step, p_effective: eff, p_reason: reason,
+    p_keep_pay: keep, p_new_job_title: keep ? null : title
+  });
+  if(error){ btn("pr-btn", false, "Record the change"); msg("pr-msg","err","Not recorded", error.message); return; }
+  const promo = data && data.kind === "promotion";
+  let sent = false;
+  if(!keep && $("pr-email").checked){
+    const event = diff < 0 ? "salary_change" : (title || promo) ? "promotion" : "salary_increase";
+    sent = await notify(event, P.email, P.full_name, {
+      title: title || (promo ? "Level " + lvl : null), amount: N(gross), effective: fmtDate(eff)
+    });
+  }
+  btn("pr-btn", false, "Record the change");
+  msg("pr-msg","ok", keep ? "Grade recorded" : promo ? "Promoted" : "Moved up",
+    P.full_name + " is on " + grName(lvl, step) + " from " + fmtDate(eff) + ". " +
+    (keep ? "Their pay is unchanged." :
+      "Their pay is " + N(gross) + " a month from that date. " +
+      (sent ? "They have been emailed." : $("pr-email").checked ? "The email did not send; tell them yourself." : "No email sent, as you asked.")));
+  await loadRegister();
+  P = REG.find(r => r.id === P.id) || P;
+  await pPay(P.id); pFacts();
+  $("p-sub").textContent = [P.job_title, P.department, P.line_manager ? "reports to " + P.line_manager : null].filter(Boolean).join(" \u00b7 ");
+}
+window.prLevel = prLevel; window.prStep = prStep;
 
 // ============================================================
 // DELETE A RECORD ENTERED BY MISTAKE
@@ -3908,16 +4111,17 @@ let JV = [], JV_F = "attention", JV_OPEN = null;
 const jvD = d => new Date(String(d).slice(0,10) + "T00:00:00");
 const jvF = d => d ? jvD(d).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : "";
 const jvM = d => d ? jvD(d).toLocaleDateString("en-GB", { month:"short", year:"numeric" }) : "";
+const jvN = n => "\u20a6" + Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 });
 const JV_KIND = { start:"Started", type:"Became full staff", confirm:"Confirmed", pay:"Pay change", promotion:"Promotion",
-                  role:"Appointment", bonus:"13th month", end:"Left" };
+                  role:"Appointment", bonus:"13th month", end:"Left", grade:"Level and step" };
 function jvNeeds(o){
-  return { pay_due: o.pay_state === "due", pay_possible: o.pay_state === "possible",
+  return { pay_due: o.pay_state === "due", pay_soon: o.pay_state === "due_soon" || o.pay_state === "possible",
            probation: o.probation_state === "overdue" || o.probation_state === "due_soon",
-           promotion: o.promotion_state === "consider" };
+           promotion: o.promotion_state === "consider", unplaced: o.promotion_state === "unplaced" };
 }
 function jvScore(j){
   const n = jvNeeds(j.outlook || {});
-  return (n.probation ? 8 : 0) + (n.pay_due ? 4 : 0) + (n.pay_possible ? 2 : 0) + (n.promotion ? 1 : 0);
+  return (n.probation ? 8 : 0) + (n.pay_due ? 4 : 0) + (n.pay_soon ? 2 : 0) + (n.promotion ? 1 : 0) + (n.unplaced ? 1 : 0);
 }
 async function jvFetch(){
   const { data, error } = await db.rpc("admin_journeys");
@@ -3939,6 +4143,7 @@ async function loadJourneys(){
   try { JV = await jvFetch(); }
   catch(e){ $("jv-rows").innerHTML = '<div class="alert err" style="margin:16px"><b>Could not load</b>' + esc(e.message) + '</div>'; return; }
   jvRender();
+  grTable(); nhSetup();
 }
 function jvFilter(f){ JV_F = f; JV_OPEN = null; jvRender(); }
 function jvToggle(id){ JV_OPEN = JV_OPEN === id ? null : id; jvRender(); }
@@ -3946,8 +4151,9 @@ function jvRender(){
   const all = JV.slice();
   const cnt = k => all.filter(j => jvNeeds(j.outlook || {})[k]).length;
   const att = all.filter(j => jvScore(j) >= 1).length;
-  const F = [["attention","Needs a look",att],["pay_due","Pay review due",cnt("pay_due")],["pay_possible","Pay review possible",cnt("pay_possible")],
-             ["probation","Probation decision",cnt("probation")],["promotion","Promotion to consider",cnt("promotion")],["all","Everyone",all.length]];
+  const F = [["attention","Needs a look",att],["pay_due","Review due",cnt("pay_due")],["pay_soon","Review within 30 days",cnt("pay_soon")],
+             ["probation","Probation decision",cnt("probation")],["promotion","Promotion due",cnt("promotion")],
+             ["unplaced","Not on the grades",cnt("unplaced")],["all","Everyone",all.length]];
   $("jv-chips").innerHTML = F.map(([k,l,n]) => '<button class="jv-chip' + (JV_F === k ? " on" : "") + '" onclick="jvFilter(\'' + k + '\')">' + l + '<b>' + n + '</b></button>').join("");
   let rows = JV_F === "all" ? all : JV_F === "attention" ? all.filter(j => jvScore(j) >= 1) : all.filter(j => jvNeeds(j.outlook || {})[JV_F]);
   rows.sort((a, b) => jvScore(b) - jvScore(a) || (b.outlook.months_since_rise || 0) - (a.outlook.months_since_rise || 0) || a.name.localeCompare(b.name));
@@ -3971,9 +4177,10 @@ function jvRender(){
     const fut = [];
     if(o.category === "employee"){
       if(o.probation_due && o.probation_due > j.today) fut.push(o.probation_due);
-      if(o.pay_possible_from > j.today) fut.push(o.pay_possible_from);
-      if(o.pay_review_from > j.today) fut.push(o.pay_review_from);
-      if(o.promotion_from && o.promotion_from > j.today) fut.push(o.promotion_from);
+      if(o.scheduled_on && o.scheduled_on > j.today) fut.push(o.scheduled_on);
+      const rv = o.next_review || o.pay_possible_from;
+      if(rv && rv > j.today) fut.push(rv);
+      if(o.promotion_expected && o.promotion_expected > j.today && o.promotion_expected !== rv) fut.push(o.promotion_expected);
     } else if(o.nysc_ends && o.nysc_ends > j.today) fut.push(o.nysc_ends);
     const startX = pos(j.joined);
     let line = '<div class="jv-line"><div class="ax"></div>' +
@@ -3992,10 +4199,15 @@ function jvRender(){
       else if(o.probation_state === "on_probation") tags.push('<span class="jv-tag blue">On probation until ' + jvF(o.probation_due) + '</span>');
       const since = o.pay_since_kind === "rise" ? "last rise " + jvM(o.pay_since) + (o.last_rise_pct ? " (+" + o.last_rise_pct + "%)" : "")
                   : o.pay_since_kind === "on_record" ? "no rise since " + jvM(o.pay_since) : "no rise since starting";
-      tags.push('<span class="jv-tag ' + (n.pay_due ? "red" : n.pay_possible ? "amber" : "green") + '">' +
-        (n.pay_due ? "Pay review due" : n.pay_possible ? "Pay review possible" : "Pay review not yet due") + ' \u00b7 ' + since + '</span>');
-      tags.push('<span class="jv-tag' + (n.promotion ? " amber" : "") + '">' +
-        (n.promotion ? "Promotion can be considered \u00b7 " : "") + o.months_in_role + ' month' + (o.months_in_role === 1 ? "" : "s") + ' in role</span>');
+      if(o.grade_level !== null && o.grade_level !== undefined)
+        tags.push('<span class="jv-tag blue">Level ' + o.grade_level + ' \u00b7 Step ' + o.grade_step + '</span>');
+      else if(n.unplaced) tags.push('<span class="jv-tag amber">Not on the salary grades</span>');
+      const rv = o.next_review || o.pay_possible_from;
+      if(o.pay_state === "scheduled")
+        tags.push('<span class="jv-tag green">Moving to Level ' + o.scheduled_level + ' \u00b7 Step ' + o.scheduled_step + ' on ' + jvF(o.scheduled_on) + '</span>');
+      else tags.push('<span class="jv-tag ' + (n.pay_due ? "red" : n.pay_soon ? "amber" : "green") + '">' +
+        (n.pay_due ? "Review due" : "Next review " + jvF(rv)) + ' \u00b7 ' + since + '</span>');
+      if(n.promotion) tags.push('<span class="jv-tag amber">Next move: promotion to Level ' + o.next_level + '</span>');
     } else if(o.category === "nysc"){
       tags.push('<span class="jv-tag">Corps member' + (o.nysc_ends ? ' \u00b7 service ends ' + jvM(o.nysc_ends) : "") + '</span>');
     } else if(o.category === "ceo"){
@@ -4010,8 +4222,12 @@ function jvRender(){
         (e.detail ? '<div style="color:var(--muted)">' + esc(e.detail) + '</div>' : "") + '</span></li>').join("") +
       (o.category === "employee" ? '<li><span class="d">Next</span><span style="color:var(--amber)">' +
         [o.probation_due ? "Probation decision " + jvF(o.probation_due) : null,
-         "Pay review possible " + jvF(o.pay_possible_from) + ", due " + jvF(o.pay_review_from),
-         o.promotion_from ? "Promotion can be considered from " + jvF(o.promotion_from) : null].filter(Boolean).join(" \u00b7 ") + '</span></li>' : "") +
+         o.scheduled_on ? "Moving to Level " + o.scheduled_level + ", Step " + o.scheduled_step + (o.scheduled_pay ? " (" + jvN(o.scheduled_pay) + ")" : "") + " on " + jvF(o.scheduled_on) : null,
+         o.next_level !== null && o.next_level !== undefined
+           ? "Review " + jvF(o.next_review) + ": " + (o.next_move === "promotion" ? "promotion to " : "") + "Level " + o.next_level + ", Step " + o.next_step + (o.next_pay ? " (" + jvN(o.next_pay) + ")" : "")
+           : o.next_review ? "Review " + jvF(o.next_review) : null,
+         o.promotion_expected && o.next_move === "step" ? "Next level around " + jvM(o.promotion_expected) + " at one step a review" : null,
+         n.unplaced ? "Place them on the grades from their page" : null].filter(Boolean).join(" \u00b7 ") + '</span></li>' : "") +
       '</ol><button class="rowbtn" style="margin-top:6px" onclick="event.stopPropagation();jvOpen(\'' + id + '\')">Open their page</button></div>' : "";
     return '<div class="jv-row" onclick="jvToggle(\'' + id + '\')"><div class="nm"><b>' + esc(j.name) + '</b><span>' +
       esc([j.job_title, j.department].filter(Boolean).join(" \u00b7 ")) + '</span></div>' + line +
@@ -4020,6 +4236,58 @@ function jvRender(){
   $("jv-legend").innerHTML = Object.keys(JV_KIND).map(k => '<span><i class="jv-d k-' + k + '" style="position:static;transform:none;border:none;box-shadow:none"></i>' + JV_KIND[k] + '</span>').join("") +
     '<span><i style="border:2px dashed var(--amber);background:#fff"></i>Coming up</span>';
 }
+// the grade table, for the CEO, the COO and Finance
+async function grTable(){
+  const el = $("gr-table"); if(!el) return;
+  try { await grLoad(); } catch(e){ el.innerHTML = '<p style="color:var(--faint);font-size:13px">' + esc(e.message) + '</p>'; return; }
+  const maxS = Math.max(...GR.map(g => g.step)), levels = [...new Set(GR.map(g => g.level))];
+  let h = '<table class="gr-t"><thead><tr><th>Level</th>';
+  for(let st = 1; st <= maxS; st++) h += '<th>Step ' + st + '</th>';
+  h += '</tr></thead><tbody>';
+  levels.forEach(l => {
+    h += '<tr><td><b>Level ' + l + '</b>' + (GR_WHO[l] ? '<small>' + GR_WHO[l] + '</small>' : "") + '</td>';
+    for(let st = 1; st <= maxS; st++){ const r = grRate(l, st); h += '<td>' + (r ? Number(r).toLocaleString("en-NG") : "") + '</td>'; }
+    h += '</tr>';
+  });
+  el.innerHTML = h + '</tbody></table>';
+}
+// a new hire: placed where they would be had they joined as a fresh graduate (Level 1, Step 1),
+// or without a degree on Level 0, Step 1, and moved up one step every six months.
+// Relevant experience counts in full, other experience half; a Master's counts as 1 year,
+// a PhD as 3 if relevant to the job (otherwise 1). Never above the level of the job; never Level 7.
+async function nhSetup(){
+  try { await grLoad(); } catch(e){ return; }
+  const cap = $("nh-cap");
+  if(!cap.options.length){
+    cap.innerHTML = [...new Set(GR.map(g => g.level))].filter(l => l < 7)
+      .map(l => '<option value="' + l + '">Level ' + l + (GR_WHO[l] ? " (" + GR_WHO[l] + ")" : "") + '</option>').join("");
+    cap.value = "3";
+  }
+  nhCalc();
+}
+function nhCalc(){
+  if(!GR) return;
+  const q = $("nh-q").value, rel = Math.max(0, Number($("nh-rel").value) || 0), oth = Math.max(0, Number($("nh-oth").value) || 0);
+  $("nh-phd-row").classList.toggle("hidden", q !== "phd");
+  const qual = q === "masters" ? 1 : q === "phd" ? ($("nh-phdrel").checked ? 3 : 1) : 0;
+  const years = rel + oth / 2 + qual, moves = Math.floor(years * 2 + 1e-9);
+  const ladder = GR.filter(g => g.level < 7);
+  const start = q === "none" ? grIdx(0, 1) : grIdx(1, 1);
+  const cap = Number($("nh-cap").value);
+  const capIdx = ladder.map(g => g.level).lastIndexOf(cap);
+  const raw = Math.min(start + moves, ladder.length - 1);
+  const at = ladder[Math.min(raw, capIdx)], uncapped = ladder[raw];
+  const parts = [rel ? rel + " relevant" : null, oth ? oth + " other (counted as " + (oth / 2) + ")" : null,
+                 qual ? (q === "phd" ? "PhD" : "Master's") + " as " + qual : null].filter(Boolean);
+  $("nh-out").innerHTML = '<b class="big">' + grName(at.level, at.step) + ' \u00b7 ' + jvN(at.pay) + ' a month</b>' +
+    'Counts as ' + years + ' year' + (years === 1 ? "" : "s") + (parts.length ? " (" + parts.join(" + ") + ")" : "") +
+    ', which is ' + moves + ' step' + (moves === 1 ? "" : "s") + ' up from ' + (q === "none" ? "Level 0" : "Level 1") + ', Step 1.' +
+    (raw > capIdx ? '<br><span style="color:var(--amber)">Held at the top of Level ' + cap + ', the level of the job. Their experience alone would place them on ' +
+      grName(uncapped.level, uncapped.step) + '.</span>' : "") +
+    (start > capIdx ? '<br><span style="color:var(--amber)">The job is below where a graduate starts.</span>' : "");
+}
+window.nhCalc = nhCalc;
+
 async function jvOpen(id){
   if(!REG.find(r => r.id === id)) await loadRegister();
   openPerson(id);

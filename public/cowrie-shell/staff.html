@@ -87,7 +87,7 @@ textarea:focus{outline:2px solid var(--clr-orange);outline-offset:-1px;border-co
 .jr-an{position:absolute;width:9px;height:9px;transform:translate(-50%,-3px) rotate(45deg);background:var(--sand);border:1px solid var(--faint)}
 .jr-now{position:absolute;transform:translateX(-50%);font-size:10.5px;color:var(--clr-orange);font-weight:600;white-space:nowrap}
 .k-start{background:var(--ink)} .k-type{background:var(--clr-orange)} .k-confirm{background:#2f6fb0} .k-pay{background:var(--green)}
-.k-promotion{background:var(--clay)} .k-role{background:#8a5b0b} .k-bonus{background:#7b5ea7} .k-end{background:var(--red)}
+.k-promotion{background:var(--clay)} .k-role{background:#8a5b0b} .k-bonus{background:#7b5ea7} .k-end{background:var(--red)} .k-grade{background:#4f6d7a}
 .jr-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:14px}
 .jr-legend span{display:inline-flex;align-items:center;gap:6px}.jr-legend b{width:10px;height:10px;border-radius:50%;display:inline-block}
 .jr-list{list-style:none}
@@ -3711,7 +3711,7 @@ window.xmasClose = xmasClose;
 // ============================================================
 let JR = null;
 const JR_KIND = { start:"Started", type:"Became full staff", confirm:"Confirmed", pay:"Pay", promotion:"Promotion",
-                  role:"Appointment", bonus:"13th month", end:"Left" };
+                  role:"Appointment", bonus:"13th month", end:"Left", grade:"Level and step" };
 const jrD = d => new Date(String(d).slice(0,10) + "T00:00:00");
 const jrFmt = d => jrD(d).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" });
 const jrN = n => "\u20a6" + Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 });
@@ -3754,6 +3754,9 @@ function jrRender(){
     '<div><div class="v">' + jrSpan(joined, today) + '</div><div class="k">with Data-Lead Africa</div></div>' +
     '<div><div class="v">' + rises + '</div><div class="k">pay rise' + (rises === 1 ? "" : "s") + '</div></div>' +
     '<div><div class="v">' + promos + '</div><div class="k">promotion' + (promos === 1 ? "" : "s") + '</div></div>' +
+    (j.outlook && j.outlook.grade_level !== null && j.outlook.grade_level !== undefined
+      ? '<div><div class="v">Level ' + j.outlook.grade_level + ' \u00b7 Step ' + j.outlook.grade_step + '</div><div class="k">your grade' +
+        (j.outlook.grade_steps_in_level ? ' (' + j.outlook.grade_steps_in_level + ' steps in this level)' : "") + '</div></div>' : "") +
     (j.job_title ? '<div><div class="v" style="font-size:15px;line-height:1.3">' + esc(j.job_title) + '</div><div class="k">your role now</div></div>' : "");
 
   // ---- the number line ----
@@ -3811,31 +3814,51 @@ function jrRender(){
       (e.detail ? '<div class="x">' + esc(e.detail) + '</div>' : "") + '</span></li>';
   }).join("");
 }
-// What usually comes next, from the dates the database worked out (staff_journey.outlook):
-// pay review possible 6 months after the last rise, annual review at 12 (Handbook 5.5),
-// probation review at 3 months (3.6), promotion considered after a year in the role (5.6).
+// What usually comes next, from the dates the database worked out (staff_journey.outlook).
+// Salary grades: a review six months after the last pay rise. At each review a person can
+// move up one step (two for outstanding performance), depending on performance and funds.
+// After the top step of a level, the next move is Step 1 of the next level.
+// The pay of the next step is never shown here: only the level and step.
+// Probation review at 3 months (Handbook 3.6).
 function jrAhead(j){
   const o = j.outlook || {}, out = [], now = j.today;
-  const add = (on, title, detail) => out.push({ on, title, detail, now: on <= now });
+  const add = (on, title, detail) => { if(on) out.push({ on, title, detail, now: on <= now }); };
+  const gl = (l, s) => "Level " + l + ", Step " + s;
   if(o.category === "employee"){
     if(o.probation_due) add(o.probation_due, "Probation review",
       "Three months after you started, your manager and Human Resources decide on your confirmation, in writing (Employee Handbook 3.6).");
     const since = o.pay_since_kind === "rise" ? "your last pay rise on " + jrFmt(o.pay_since)
                 : o.pay_since_kind === "on_record" ? "your pay on record from " + jrFmt(o.pay_since) : "you started";
-    if(o.pay_state === "recent") add(o.pay_possible_from, "A pay review is possible",
-      "Six months after " + since + ". It depends on your performance and on the funds available.");
-    if(o.pay_state === "possible") out.push({ on: now, now: true, title: "A pay review is possible",
-      detail: "It has been " + o.months_since_rise + " months since " + since + ". It depends on your performance and on the funds available." });
-    const promoSame = o.promotion_from && Math.abs(jrD(o.promotion_from) - jrD(o.pay_review_from)) < 86400000 * 45;
-    add(o.pay_review_from, promoSame ? "Annual pay and role review" : "Annual pay review",
-      (o.pay_state === "due" ? "A year or more since " + since + ". " : "A year after " + since + ". ") +
-      "Pay is reviewed every year (Employee Handbook 5.5)" + (promoSame ? ", and promotion can be considered at the same time (5.6)." : "."));
-    if(!promoSame && o.promotion_from) add(o.promotion_from, "Promotion can be considered",
-      "After a year in your current role" + (o.in_role_since ? ", which you have held since " + jrFmt(o.in_role_since) : "") +
-      ". Promotion depends on a higher role being open, your performance and a fair process (Employee Handbook 5.6).");
+    const how = "At each review you can move up one step, or two for outstanding performance. It depends on your performance and on the funds available.";
+    if(o.next_review === undefined){
+      // the database has not been updated for salary grades yet
+      if(o.pay_possible_from) add(o.pay_possible_from, "A pay review is possible", "Six months after " + since + ". It depends on your performance and on the funds available.");
+    } else {
+      if(o.scheduled_on) add(o.scheduled_on,
+        o.scheduled_kind === "promotion" ? "Promotion to Level " + o.scheduled_level : "Moving to " + gl(o.scheduled_level, o.scheduled_step),
+        "Agreed and recorded: from this date you are on " + gl(o.scheduled_level, o.scheduled_step) + ".");
+      const after = o.scheduled_on ? "six months after your move on " + jrFmt(o.scheduled_on) : "six months after " + since;
+      if(o.next_move === "promotion"){
+        if(o.pay_state === "due") out.push({ on: now, now: true, title: "Your review is due: promotion to Level " + o.next_level,
+          detail: "You are on the top step of Level " + (o.scheduled_level ?? o.grade_level) + ", so your next move is to " + gl(o.next_level, 1) + ". " + how });
+        else add(o.next_review, "Review: promotion to Level " + o.next_level + " is possible",
+          "This is " + after + ". You are on the top step of your level, so your next move is to " + gl(o.next_level, 1) + ". " + how);
+      } else if(o.next_move === "step"){
+        if(o.pay_state === "due") out.push({ on: now, now: true, title: "Your review is due: " + gl(o.next_level, o.next_step) + " is possible",
+          detail: "It has been six months or more since " + since + ". " + how });
+        else add(o.next_review, "Review: " + gl(o.next_level, o.next_step) + " is possible", "This is " + after + ". " + how);
+        if(o.promotion_expected) add(o.promotion_expected, "Level " + (Number(o.next_level) + 1) + " within reach",
+          "Moving up one step at each review, you would reach Level " + (Number(o.next_level) + 1) + " around this date. Outstanding performance can bring it sooner.");
+      } else if(o.next_move === "top"){
+        add(o.next_review, "Pay review", "You are on the highest step of the grades. " + how);
+      } else {
+        add(o.next_review, "Pay review", "This is " + after + ". It depends on your performance and on the funds available.");
+      }
+    }
   } else if(o.category === "nysc" && o.nysc_ends){
     add(o.nysc_ends, "Your NYSC service year ends",
-      "Around this date, subject to NYSC. Finishing service does not guarantee a job, but you are welcome to apply (Employee Handbook 3.9).");
+      "Around this date, subject to NYSC. Finishing service does not guarantee a job, but you are welcome to apply (Employee Handbook 3.9). " +
+      "Corps members kept on as staff start on Level 1, Step 1.");
   }
   // anything already due comes first, then by date
   return out.sort((a, b) => (b.now - a.now) || (a.on < b.on ? -1 : 1))
