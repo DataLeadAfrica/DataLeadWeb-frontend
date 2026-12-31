@@ -3665,7 +3665,7 @@ function holdSteps(p){
       'From ' + hsD(p.may_fill_from) + ' the organisation may fill your position permanently.</div>' +
       holdExt(p.ext3) + (p.ext2 && p.ext2.status === "approved" ? due(p.ext3, p.stage3_from) : "") + '</li>' +
     '<li class="hs-end' + (t >= p.separation_from ? " hs-now" : "") + '"><b>After 90 days</b> <span class="hs-d">from ' + hsD(p.separation_from) + '</span>' +
-      '<div>A formal review of your employment by Human Resources, in line with your contract and labour law. Nothing ends automatically; any decision is approved by management and given to you in writing.</div></li>' +
+      '<div>Your portal access closes, and Human Resources reviews your employment in line with your contract and labour law. Your employment does not end automatically; any decision is approved by management and given to you in writing.</div></li>' +
   '</ol>';
 }
 function showHold(h){
@@ -3786,10 +3786,11 @@ function showClosed(acc){
       '<p>' + name + ', you are suspended from ' + hsD(k.since) + (k.until ? ' to ' + hsD(k.until) : "") + '. ' +
       'During the suspension you cannot use the staff portal' + (k.until ? '. It opens again by itself on ' + day1(k.until) + '.' : '.') + '</p>';
   } else if(k.reason === "leave_expired"){
-    html = '<div class="eyebrow">Extended unpaid leave</div><h1>Your access has closed</h1>' +
-      '<p>' + name + ', your extended unpaid leave reached 90 days on ' + hsD(k.last_day) + '. Under the policy this leads to formal separation, ' +
-      'in line with your employment contract and labour law. The Head of Operations will contact you.</p>' +
-      '<p>A later return would be a new employment, subject to an available vacancy and management approval.</p>';
+    html = '<div class="eyebrow">Extended unpaid leave</div><h1>Your portal access has closed</h1>' +
+      '<p>' + name + ', your extended unpaid leave reached its 90-day limit on ' + hsD(k.last_day) + ', so your access to the staff portal has closed.</p>' +
+      '<p>Your employment has not ended. Human Resources will now review it, taking into account your circumstances, your contract and labour law. ' +
+      'Any decision will be approved by management and given to you in writing. The Head of Operations will contact you.</p>' +
+      '<p>If you are able to return, please tell the Head of Operations as soon as you can.</p>';
   } else {
     html = '<div class="eyebrow">Staff portal</div><h1>Your access has ended</h1>' +
       '<p>' + name + ', your employment with Data-Lead Africa ended on ' + hsD(k.last_day) + ', so your access to the staff portal closed on ' + hsD(k.since) + '.</p>' +

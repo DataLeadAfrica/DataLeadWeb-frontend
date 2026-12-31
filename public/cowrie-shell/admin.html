@@ -4004,7 +4004,7 @@ async function pHold(id){
     const x = HDX = (!xr.error && xr.data) || null;
     if(!P || P.id !== id) return;
     const head = open.limit_passed
-      ? '<span class="hd-pill red">90 days reached</span><span>Day 90 was ' + hdD(open.limit_on) + '. Under Handbook 8.12 nothing ends by itself: carry out the separation review and record the outcome below (back to work, or employment ended). Until then their access stays limited to the hold screen.</span>'
+      ? '<span class="hd-pill red">90 days reached</span><span>Day 90 was ' + hdD(open.limit_on) + '. Their portal access has closed. Their employment has not ended: carry out the review under Handbook 8.12 and record the outcome below (back to work reopens their access; employment ended closes the record).</span>'
       : '<span class="hd-pill">On extended unpaid leave</span><span>Since ' + hdD(open.starts_on) + (x ? ' · <b>day ' + x.day + ' of 90</b>' : "") + ' · day 90 is ' + hdD(open.limit_on) + '</span>';
     body = '<div class="hd-row">' + head + '</div>' +
       '<div class="hd-row" style="color:var(--muted)">Reason: ' + esc(open.reason) + (open.created_by_name ? ' · set by ' + esc(open.created_by_name) : "") + '</div>' +
