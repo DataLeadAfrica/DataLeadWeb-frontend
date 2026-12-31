@@ -98,6 +98,15 @@ textarea:focus{outline:2px solid var(--clr-orange);outline-offset:-1px;border-co
 .jr-list .d{font-size:12px;color:var(--faint)} .jr-list .t{font-weight:500} .jr-list .x{font-size:13px;color:var(--muted)}
 .jr-list li.an .t{font-weight:400;color:var(--muted)}
 .jr-pct{color:var(--green);font-weight:600}
+.jr-fut{position:absolute;width:18px;height:18px;border-radius:50%;transform:translateX(-50%);background:#fff;border:2px dashed var(--amber);padding:0;cursor:pointer}
+.jr-fut.due{border-style:solid;background:var(--amber-bg)}
+.jr-axis-f{position:absolute;height:0;border-top:3px dotted var(--amber-line)}
+.jr-ahead{list-style:none}
+.jr-ahead li{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.jr-ahead li:first-child{border-top:none}
+.jr-when{font-size:12px;font-weight:600;color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:999px;padding:3px 10px;text-align:center;align-self:start}
+.jr-when.due{color:#fff;background:var(--clr-orange);border-color:var(--clr-orange)}
+.jr-ahead .t{font-weight:500} .jr-ahead .x{font-size:13px;color:var(--muted)}
 .jr-sum{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 18px}
 .jr-sum>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}
 .jr-sum .v{font-family:var(--display);font-size:20px} .jr-sum .k{font-size:11.5px;color:var(--muted)}
@@ -788,9 +797,14 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
     <h1 style="font-size:26px;margin-bottom:4px">My journey</h1>
     <p style="color:var(--muted);margin-bottom:16px" id="jr-lede">Loading&hellip;</p>
     <div class="jr-sum" id="jr-sum"></div>
+    <div class="card hidden" id="jr-ahead-card">
+      <h3>What&rsquo;s ahead</h3>
+      <p class="cardsub">What usually comes next for you. Reviews depend on your performance and on the funds available, so they are a chance, not a promise.</p>
+      <ul class="jr-ahead" id="jr-ahead"></ul>
+    </div>
     <div class="card">
       <h3>Your time with Data-Lead Africa</h3>
-      <p class="cardsub">Each dot is a milestone. Tap one to see it in the list below. The diamonds are work anniversaries.</p>
+      <p class="cardsub">Each dot is a milestone. Tap one to see it in the list below. The diamonds are work anniversaries, and the dashed circles after Today are what is ahead.</p>
       <div class="jr-line" id="jr-line"></div>
       <div class="jr-legend" id="jr-legend"></div>
     </div>
@@ -3727,6 +3741,11 @@ function jrRender(){
     an.push({ on: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"), kind:"anniv", title: y + " year" + (y > 1 ? "s" : "") + " with Data-Lead Africa" });
   }
   const showAmt = $("jr-amt").checked;
+  const ahead = jrAhead(j);
+  $("jr-ahead-card").classList.toggle("hidden", !ahead.length);
+  $("jr-ahead").innerHTML = ahead.map(a => '<li><span class="jr-when' + (a.now ? " due" : "") + '">' + (a.now ? "Now" : jrFmt(a.on)) + '</span>' +
+    '<span><div class="t">' + esc(a.title) + '</div><div class="x">' + esc(a.detail) + '</div></span></li>').join("");
+  const fut = ahead.filter(a => !a.now);
   const rises = evs.filter(e => (e.kind === "pay" || e.kind === "promotion") && Number(e.pct) > 0).length;
   const promos = evs.filter(e => e.kind === "promotion").length;
   $("jr-lede").textContent = first + ", you have been with Data-Lead Africa since " + jrFmt(j.joined) + "." +
@@ -3738,7 +3757,8 @@ function jrRender(){
     (j.job_title ? '<div><div class="v" style="font-size:15px;line-height:1.3">' + esc(j.job_title) + '</div><div class="k">your role now</div></div>' : "");
 
   // ---- the number line ----
-  const t0 = joined.getTime(), t1 = Math.max(today.getTime(), t0 + 86400000 * 30);
+  const lastFut = fut.length ? jrD(fut[fut.length - 1].on).getTime() : 0;
+  const t0 = joined.getTime(), t1 = Math.max(today.getTime(), t0 + 86400000 * 30, lastFut + 86400000 * 20);
   const pos = d => 2 + 96 * (jrD(d).getTime() - t0) / (t1 - t0);          // 2%..98% of the width
   const ROW = 30, rows = [];
   const gap = Math.max(4, 30 / (($("jr-line").clientWidth) || 600) * 100);   // dots need about 30px between them
@@ -3749,15 +3769,19 @@ function jrRender(){
   });
   const nRows = Math.max(1, rows.length), axisY = nRows * ROW + 12, h = axisY + 40;
   let html = '<div style="position:relative;height:' + h + 'px">';
-  html += '<div class="jr-axis" style="top:' + axisY + 'px"><i style="width:' + (pos(j.today)) + '%"></i></div>';
-  for(let y = joined.getFullYear() + 1; y <= today.getFullYear(); y++){
+  const xt = pos(j.today);
+  html += '<div class="jr-axis" style="top:' + axisY + 'px;right:' + (100 - xt) + '%"><i style="width:100%"></i></div>';
+  if(fut.length) html += '<div class="jr-axis-f" style="top:' + axisY + 'px;left:' + xt + '%;right:2%"></div>';
+  fut.forEach(a => { html += '<button class="jr-fut" style="left:' + pos(a.on) + '%;top:' + (axisY - 25) + 'px" title="' + esc(jrFmt(a.on) + ": " + a.title) + '" aria-label="' + esc(jrFmt(a.on) + ": " + a.title) + '" onclick="$(\'jr-ahead-card\').scrollIntoView({behavior:\'smooth\',block:\'center\'})"></button>'; });
+  if(ahead.some(a => a.now)) html += '<button class="jr-fut due" style="left:' + xt + '%;top:' + (axisY - 25) + 'px" title="Something is due now" aria-label="Something is due now" onclick="$(\'jr-ahead-card\').scrollIntoView({behavior:\'smooth\',block:\'center\'})"></button>';
+  for(let y = joined.getFullYear() + 1; y <= new Date(t1).getFullYear(); y++){
     const x = pos(y + "-01-01");
     if(x < 4 || x > 96) continue;
     html += '<div class="jr-tick" style="left:' + x + '%;top:' + (axisY + 4) + 'px"></div>' +
             '<div class="jr-yr" style="left:' + x + '%;top:' + (axisY + 13) + 'px">' + y + '</div>';
   }
   html += '<div class="jr-yr" style="left:2%;top:' + (axisY + 13) + 'px;transform:none">' + joined.getFullYear() + '</div>';
-  html += '<div class="jr-now" style="left:' + Math.min(96, pos(j.today)) + '%;top:' + (axisY + 26) + 'px">Today</div>';
+  html += '<div class="jr-now" style="left:' + Math.min(96, xt) + '%;top:' + (axisY + 26) + 'px">Today</div>';
   an.forEach(a => { html += '<div class="jr-an" style="left:' + pos(a.on) + '%;top:' + axisY + 'px" title="' + esc(a.title) + '"></div>'; });
   evs.forEach(e => {                                   // the stems first, so no line runs over a dot
     const top = axisY - 12 - (e.row + 1) * ROW + 6;
@@ -3771,6 +3795,7 @@ function jrRender(){
   $("jr-line").innerHTML = html + '</div>';
   const used = [...new Set(evs.map(e => e.kind))];
   $("jr-legend").innerHTML = used.map(k => '<span><b class="k-' + k + '"></b>' + JR_KIND[k] + '</span>').join("") +
+    (ahead.length ? '<span><b style="background:#fff;border:2px dashed var(--amber)"></b>Ahead</span>' : "") +
     (an.length ? '<span><b style="background:var(--sand);border:1px solid var(--faint);border-radius:2px;transform:rotate(45deg)"></b>Anniversary</span>' : "");
 
   // ---- the list ----
@@ -3785,6 +3810,36 @@ function jrRender(){
       '<span class="d">' + jrFmt(e.on) + '</span><div class="t">' + esc(e.title) + money + '</div>' +
       (e.detail ? '<div class="x">' + esc(e.detail) + '</div>' : "") + '</span></li>';
   }).join("");
+}
+// What usually comes next, from the dates the database worked out (staff_journey.outlook):
+// pay review possible 6 months after the last rise, annual review at 12 (Handbook 5.5),
+// probation review at 3 months (3.6), promotion considered after a year in the role (5.6).
+function jrAhead(j){
+  const o = j.outlook || {}, out = [], now = j.today;
+  const add = (on, title, detail) => out.push({ on, title, detail, now: on <= now });
+  if(o.category === "employee"){
+    if(o.probation_due) add(o.probation_due, "Probation review",
+      "Three months after you started, your manager and Human Resources decide on your confirmation, in writing (Employee Handbook 3.6).");
+    const since = o.pay_since_kind === "rise" ? "your last pay rise on " + jrFmt(o.pay_since)
+                : o.pay_since_kind === "on_record" ? "your pay on record from " + jrFmt(o.pay_since) : "you started";
+    if(o.pay_state === "recent") add(o.pay_possible_from, "A pay review is possible",
+      "Six months after " + since + ". It depends on your performance and on the funds available.");
+    if(o.pay_state === "possible") out.push({ on: now, now: true, title: "A pay review is possible",
+      detail: "It has been " + o.months_since_rise + " months since " + since + ". It depends on your performance and on the funds available." });
+    const promoSame = o.promotion_from && Math.abs(jrD(o.promotion_from) - jrD(o.pay_review_from)) < 86400000 * 45;
+    add(o.pay_review_from, promoSame ? "Annual pay and role review" : "Annual pay review",
+      (o.pay_state === "due" ? "A year or more since " + since + ". " : "A year after " + since + ". ") +
+      "Pay is reviewed every year (Employee Handbook 5.5)" + (promoSame ? ", and promotion can be considered at the same time (5.6)." : "."));
+    if(!promoSame && o.promotion_from) add(o.promotion_from, "Promotion can be considered",
+      "After a year in your current role" + (o.in_role_since ? ", which you have held since " + jrFmt(o.in_role_since) : "") +
+      ". Promotion depends on a higher role being open, your performance and a fair process (Employee Handbook 5.6).");
+  } else if(o.category === "nysc" && o.nysc_ends){
+    add(o.nysc_ends, "Your NYSC service year ends",
+      "Around this date, subject to NYSC. Finishing service does not guarantee a job, but you are welcome to apply (Employee Handbook 3.9).");
+  }
+  // anything already due comes first, then by date
+  return out.sort((a, b) => (b.now - a.now) || (a.on < b.on ? -1 : 1))
+            .filter((a, i, arr) => !(a.now && arr.findIndex(x => x.now && x.title === a.title) !== i));
 }
 function jrShow(n){
   const li = $("jr-" + n); if(!li) return;

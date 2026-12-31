@@ -553,6 +553,48 @@ body.sv-open{overflow:hidden}
 .xd-row label{display:flex;gap:6px;align-items:center;margin:0;font-size:12.5px;white-space:nowrap;cursor:pointer}
 .xd-row input{width:16px;height:16px;accent-color:var(--clr-orange)}
 .ts-day{display:grid;grid-template-columns:110px 50px 1fr;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--line)}
+
+/* ---------- pay and progression (all staff journeys) ---------- */
+.jv-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.jv-chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit}
+.jv-chip b{font-family:var(--display);margin-left:4px}
+.jv-chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.jv-axis{display:grid;grid-template-columns:220px 1fr 290px;gap:16px;font-size:11px;color:var(--faint);padding:0 16px 6px}
+.jv-axis .yrs{position:relative;height:14px}
+.jv-axis .yrs span{position:absolute;transform:translateX(-50%)}
+.jv-row{display:grid;grid-template-columns:220px 1fr 290px;gap:16px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer;background:var(--card)}
+.jv-row:hover{background:#fcfaf6}
+.jv-row .nm b{display:block;font-family:var(--display-md);font-weight:500;font-size:14px}
+.jv-row .nm span{font-size:12px;color:var(--muted)}
+.jv-line{position:relative;height:28px}
+.jv-line .ax{position:absolute;top:13px;height:2px;background:var(--orange-light);left:0;right:0}
+.jv-line .past{position:absolute;top:13px;height:2px;background:var(--orange)}
+.jv-line .fut{position:absolute;top:13px;border-top:2px dotted var(--amber-line)}
+.jv-line .yr{position:absolute;top:8px;width:1px;height:12px;background:var(--line)}
+.jv-line .td{position:absolute;top:4px;width:2px;height:20px;background:var(--orange);border-radius:1px}
+.jv-d{position:absolute;top:8px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.jv-f{position:absolute;top:8px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);border:2px dashed var(--amber);background:#fff}
+.jv-d.k-start{background:var(--ink)} .jv-d.k-type{background:var(--orange)} .jv-d.k-confirm{background:#2f6fb0} .jv-d.k-pay{background:var(--green)}
+.jv-d.k-promotion{background:var(--clay)} .jv-d.k-role{background:#8a5b0b} .jv-d.k-bonus{background:#7b5ea7} .jv-d.k-end{background:var(--red)}
+.jv-st{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.jv-tag{font-size:11.5px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted);background:#fff;line-height:1.45}
+.jv-tag.red{color:var(--red);background:var(--red-bg);border-color:#efc4c4}
+.jv-tag.amber{color:var(--amber);background:var(--amber-bg);border-color:var(--amber-line)}
+.jv-tag.green{color:var(--green);background:var(--green-bg);border-color:#bfe0cf}
+.jv-tag.blue{color:#2f6fb0;background:var(--blue);border-color:#c5def0}
+.jv-more{padding:4px 16px 18px 252px;background:#fcfaf6;border-top:1px dashed var(--line)}
+.jv-more ol{list-style:none}
+.jv-more li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:6px 0;font-size:13px}
+.jv-more li .d{color:var(--faint);font-size:12px}
+.jv-more .pct{color:var(--green);font-weight:600}
+.jv-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:14px 0 0}
+.jv-legend span{display:inline-flex;align-items:center;gap:6px} .jv-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+@media (max-width:860px){
+  .jv-axis{display:none}
+  .jv-row{grid-template-columns:1fr;gap:8px}
+  .jv-st{flex-direction:row;flex-wrap:wrap}
+  .jv-more{padding-left:16px}
+}
 </style>
 <script src="/cowrie-shell/notice.js" defer></script>
 </head>
@@ -1319,6 +1361,20 @@ body.sv-open{overflow:hidden}
     </div>
   </section>
 
+  <section id="v-journeys" class="hidden">
+    <button class="back" onclick="go('hub')">&larr; Admin</button>
+    <h1 style="font-size:27px;margin-bottom:4px">Pay and progression</h1>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:14px">Everyone&rsquo;s time here on one line, with what is coming up.
+      A pay review becomes possible six months after a person&rsquo;s last rise and is due at twelve (Handbook 5.5: depending on performance and funds).
+      Probation decisions are due three months after the start (3.6). Promotion can be considered after a year in the role (5.6). Tap a row for the details.</p>
+    <div class="jv-chips" id="jv-chips"></div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <div class="jv-axis" id="jv-axis" style="padding-top:14px"></div>
+      <div id="jv-rows"><p style="color:var(--faint);font-size:13px;padding:16px">Loading&hellip;</p></div>
+    </div>
+    <div class="jv-legend" id="jv-legend"></div>
+  </section>
+
   <section id="v-policies" class="hidden">
     <button class="back" onclick="go('hub')">&larr; Admin</button>
     <h1 style="font-size:27px;margin-bottom:4px">Policies</h1>
@@ -1913,7 +1969,7 @@ async function enterApp(){
   loadHub();
 }
 
-const VIEWS = ["hub","register","person","add","appoint","depts","finance","settings","policies","emails","reqs","perf","projects","export","goals","bank"];
+const VIEWS = ["hub","register","person","add","appoint","depts","finance","settings","policies","emails","reqs","perf","projects","export","goals","bank","journeys"];
 function go(v){
   VIEWS.forEach(k => $("v-"+k).classList.toggle("hidden", k!==v));
   window.scrollTo(0,0);
@@ -1932,6 +1988,7 @@ function go(v){
   if(v === "export")   initExport();
   if(v === "goals")    initGoals();
   if(v === "bank")     loadBank();
+  if(v === "journeys") loadJourneys();
 }
 
 // ============================================================
@@ -1972,6 +2029,9 @@ async function loadHub(){
   const reqFlag = reqWait ? reqWait + " waiting on you \u00b7 " + N(reqSum) : "Nothing waiting";
 
   const doors = [
+    { v:"journeys", ic:'<path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/>',
+      t:"Pay and progression", s:"Everyone's journey on one page: who is due a pay review, a probation decision or promotion.",
+      flag:"Checking\u2026", warn:false, id:"door-jv" },
     { v:"register", ic:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
       t:"Staff", s:"The register. Add someone, promote, appoint, change status.",
       flag:staffFlag, warn:staffWarn },
@@ -2008,10 +2068,11 @@ async function loadHub(){
   ];
 
   $("doors").innerHTML = doors.map(d =>
-    '<button class="door' + (d.quiet ? " quiet" : "") + '" onclick="go(\'' + d.v + '\')">' +
+    '<button class="door' + (d.quiet ? " quiet" : "") + '"' + (d.id ? ' id="' + d.id + '"' : "") + ' onclick="go(\'' + d.v + '\')">' +
     '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">' + d.ic + '</svg>' +
     '<b>' + d.t + '</b><span>' + d.s + '</span>' +
     '<span class="flag ' + (d.warn ? "warn" : "ok") + '">' + esc(d.flag) + '</span></button>').join("");
+  jvHubFlag();
 }
 
 // ============================================================
@@ -3836,6 +3897,134 @@ async function alRemove(cid){
   pAnnual(P.id);
 }
 window.alToggle = alToggle; window.alStart = alStart; window.alDays = alDays; window.alCarry = alCarry; window.alRemove = alRemove;
+
+// ============================================================
+// PAY AND PROGRESSION: every current staff member's journey on one page
+// The database works out each person's milestones and what is due
+// (admin_journeys, the same rules staff see on their own My journey page).
+// This sorts them by who needs attention and draws one line each.
+// ============================================================
+let JV = [], JV_F = "attention", JV_OPEN = null;
+const jvD = d => new Date(String(d).slice(0,10) + "T00:00:00");
+const jvF = d => d ? jvD(d).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : "";
+const jvM = d => d ? jvD(d).toLocaleDateString("en-GB", { month:"short", year:"numeric" }) : "";
+const JV_KIND = { start:"Started", type:"Became full staff", confirm:"Confirmed", pay:"Pay change", promotion:"Promotion",
+                  role:"Appointment", bonus:"13th month", end:"Left" };
+function jvNeeds(o){
+  return { pay_due: o.pay_state === "due", pay_possible: o.pay_state === "possible",
+           probation: o.probation_state === "overdue" || o.probation_state === "due_soon",
+           promotion: o.promotion_state === "consider" };
+}
+function jvScore(j){
+  const n = jvNeeds(j.outlook || {});
+  return (n.probation ? 8 : 0) + (n.pay_due ? 4 : 0) + (n.pay_possible ? 2 : 0) + (n.promotion ? 1 : 0);
+}
+async function jvFetch(){
+  const { data, error } = await db.rpc("admin_journeys");
+  if(error) throw new Error(error.message);
+  return data || [];
+}
+async function jvHubFlag(){
+  const el = $("door-jv"); if(!el) return;
+  try {
+    const rows = await jvFetch();
+    const n = rows.filter(j => jvScore(j) >= 2).length;
+    const f = el.querySelector(".flag");
+    f.textContent = n ? n + " need a decision" : "Nobody due";
+    f.className = "flag " + (n ? "warn" : "ok");
+  } catch(e){ const f = el.querySelector(".flag"); if(f) f.textContent = "Run script 52"; }
+}
+async function loadJourneys(){
+  $("jv-rows").innerHTML = '<p style="color:var(--faint);font-size:13px;padding:16px">Loading&hellip;</p>';
+  try { JV = await jvFetch(); }
+  catch(e){ $("jv-rows").innerHTML = '<div class="alert err" style="margin:16px"><b>Could not load</b>' + esc(e.message) + '</div>'; return; }
+  jvRender();
+}
+function jvFilter(f){ JV_F = f; JV_OPEN = null; jvRender(); }
+function jvToggle(id){ JV_OPEN = JV_OPEN === id ? null : id; jvRender(); }
+function jvRender(){
+  const all = JV.slice();
+  const cnt = k => all.filter(j => jvNeeds(j.outlook || {})[k]).length;
+  const att = all.filter(j => jvScore(j) >= 1).length;
+  const F = [["attention","Needs a look",att],["pay_due","Pay review due",cnt("pay_due")],["pay_possible","Pay review possible",cnt("pay_possible")],
+             ["probation","Probation decision",cnt("probation")],["promotion","Promotion to consider",cnt("promotion")],["all","Everyone",all.length]];
+  $("jv-chips").innerHTML = F.map(([k,l,n]) => '<button class="jv-chip' + (JV_F === k ? " on" : "") + '" onclick="jvFilter(\'' + k + '\')">' + l + '<b>' + n + '</b></button>').join("");
+  let rows = JV_F === "all" ? all : JV_F === "attention" ? all.filter(j => jvScore(j) >= 1) : all.filter(j => jvNeeds(j.outlook || {})[JV_F]);
+  rows.sort((a, b) => jvScore(b) - jvScore(a) || (b.outlook.months_since_rise || 0) - (a.outlook.months_since_rise || 0) || a.name.localeCompare(b.name));
+
+  // one scale for everyone: two years back to a year ahead, so lines can be compared at a glance
+  const todayS = (all[0] || {}).today || (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); })();
+  const today = jvD(todayS);
+  const t0 = new Date(today.getFullYear() - 2, 0, 1).getTime(), t1 = new Date(today.getFullYear() + 1, 11, 31).getTime();
+  const pos = d => Math.min(100, Math.max(0, 100 * (jvD(d).getTime() - t0) / (t1 - t0)));
+  const xt = pos(todayS);
+  const years = []; for(let y = today.getFullYear() - 1; y <= today.getFullYear() + 1; y++) years.push(y);
+  $("jv-axis").innerHTML = '<span>Person</span><div class="yrs">' +
+    years.filter(y => Math.abs(pos(y + "-01-01") - xt) > 6).map(y => '<span style="left:' + pos(y + "-01-01") + '%">' + y + '</span>').join("") +
+    '<span style="left:' + xt + '%;color:var(--orange);font-weight:600;top:-1px">Today</span></div><span>What is due</span>';
+
+  if(!rows.length){ $("jv-rows").innerHTML = '<p style="color:var(--faint);font-size:13px;padding:16px">Nobody in this group.</p>'; return; }
+  $("jv-rows").innerHTML = rows.map(j => {
+    const o = j.outlook || {}, n = jvNeeds(o), id = j.staff_id;
+    const evs = (j.events || []);
+    // the future markers: the next possible and due dates
+    const fut = [];
+    if(o.category === "employee"){
+      if(o.probation_due && o.probation_due > j.today) fut.push(o.probation_due);
+      if(o.pay_possible_from > j.today) fut.push(o.pay_possible_from);
+      if(o.pay_review_from > j.today) fut.push(o.pay_review_from);
+      if(o.promotion_from && o.promotion_from > j.today) fut.push(o.promotion_from);
+    } else if(o.nysc_ends && o.nysc_ends > j.today) fut.push(o.nysc_ends);
+    const startX = pos(j.joined);
+    let line = '<div class="jv-line"><div class="ax"></div>' +
+      years.map(y => '<div class="yr" style="left:' + pos(y + "-01-01") + '%"></div>').join("") +
+      '<div class="past" style="left:' + startX + '%;width:' + Math.max(0, xt - startX) + '%"></div>' +
+      (fut.length ? '<div class="fut" style="left:' + xt + '%;width:' + Math.max(0, pos(fut.sort().slice(-1)[0]) - xt) + '%"></div>' : "") +
+      '<div class="td" style="left:' + xt + '%"></div>' +
+      evs.map(e => '<div class="jv-d k-' + e.kind + '" style="left:' + pos(e.on) + '%" title="' + esc(jvF(e.on) + ": " + e.title + (e.pct ? " (" + (e.pct > 0 ? "+" : "") + e.pct + "%)" : "")) + '"></div>').join("") +
+      fut.map(d => '<div class="jv-f" style="left:' + pos(d) + '%" title="' + esc(jvF(d)) + '"></div>').join("") + '</div>';
+
+    // what is due
+    const tags = [];
+    if(o.category === "employee"){
+      if(o.probation_state === "overdue") tags.push('<span class="jv-tag red">Probation decision overdue since ' + jvM(o.probation_due) + '</span>');
+      else if(o.probation_state === "due_soon") tags.push('<span class="jv-tag amber">Probation decision due ' + jvF(o.probation_due) + '</span>');
+      else if(o.probation_state === "on_probation") tags.push('<span class="jv-tag blue">On probation until ' + jvF(o.probation_due) + '</span>');
+      const since = o.pay_since_kind === "rise" ? "last rise " + jvM(o.pay_since) + (o.last_rise_pct ? " (+" + o.last_rise_pct + "%)" : "")
+                  : o.pay_since_kind === "on_record" ? "no rise since " + jvM(o.pay_since) : "no rise since starting";
+      tags.push('<span class="jv-tag ' + (n.pay_due ? "red" : n.pay_possible ? "amber" : "green") + '">' +
+        (n.pay_due ? "Pay review due" : n.pay_possible ? "Pay review possible" : "Pay review not yet due") + ' \u00b7 ' + since + '</span>');
+      tags.push('<span class="jv-tag' + (n.promotion ? " amber" : "") + '">' +
+        (n.promotion ? "Promotion can be considered \u00b7 " : "") + o.months_in_role + ' month' + (o.months_in_role === 1 ? "" : "s") + ' in role</span>');
+    } else if(o.category === "nysc"){
+      tags.push('<span class="jv-tag">Corps member' + (o.nysc_ends ? ' \u00b7 service ends ' + jvM(o.nysc_ends) : "") + '</span>');
+    } else if(o.category === "ceo"){
+      tags.push('<span class="jv-tag">CEO</span>');
+    } else {
+      tags.push('<span class="jv-tag">' + esc((o.category || "").replace("_"," ")) + '</span>');
+    }
+    const more = JV_OPEN === id ? '<div class="jv-more"><ol>' +
+      evs.map(e => '<li><span class="d">' + jvF(e.on) + '</span><span><b style="font-weight:500">' + esc(e.title) + '</b>' +
+        (e.pct ? ' <span class="pct">' + (e.pct > 0 ? "+" : "") + e.pct + '%</span>' : "") +
+        (e.amount ? ' \u00b7 \u20a6' + Number(e.amount).toLocaleString("en-NG", { maximumFractionDigits:0 }) : "") +
+        (e.detail ? '<div style="color:var(--muted)">' + esc(e.detail) + '</div>' : "") + '</span></li>').join("") +
+      (o.category === "employee" ? '<li><span class="d">Next</span><span style="color:var(--amber)">' +
+        [o.probation_due ? "Probation decision " + jvF(o.probation_due) : null,
+         "Pay review possible " + jvF(o.pay_possible_from) + ", due " + jvF(o.pay_review_from),
+         o.promotion_from ? "Promotion can be considered from " + jvF(o.promotion_from) : null].filter(Boolean).join(" \u00b7 ") + '</span></li>' : "") +
+      '</ol><button class="rowbtn" style="margin-top:6px" onclick="event.stopPropagation();jvOpen(\'' + id + '\')">Open their page</button></div>' : "";
+    return '<div class="jv-row" onclick="jvToggle(\'' + id + '\')"><div class="nm"><b>' + esc(j.name) + '</b><span>' +
+      esc([j.job_title, j.department].filter(Boolean).join(" \u00b7 ")) + '</span></div>' + line +
+      '<div class="jv-st">' + tags.join("") + '</div></div>' + more;
+  }).join("");
+  $("jv-legend").innerHTML = Object.keys(JV_KIND).map(k => '<span><i class="jv-d k-' + k + '" style="position:static;transform:none;border:none;box-shadow:none"></i>' + JV_KIND[k] + '</span>').join("") +
+    '<span><i style="border:2px dashed var(--amber);background:#fff"></i>Coming up</span>';
+}
+async function jvOpen(id){
+  if(!REG.find(r => r.id === id)) await loadRegister();
+  openPerson(id);
+}
+window.jvFilter = jvFilter; window.jvToggle = jvToggle; window.jvOpen = jvOpen;
 
 // ============================================================
 // NOTICE TO ALL STAFF
