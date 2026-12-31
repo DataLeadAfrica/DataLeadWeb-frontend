@@ -759,6 +759,7 @@ body.sv-open{overflow:hidden}
     <div class="glance" id="p-glance"></div>
     <div id="p-leave"></div>
     <div id="p-hold"></div>
+    <div id="p-annual"></div>
 
     <div class="panel">
       <div class="panel-head">
@@ -989,7 +990,7 @@ body.sv-open{overflow:hidden}
         <div class="fld"><label>Employed from</label><input id="f-employed" type="date"></div>
       </div>
       <div id="f-corps" class="alert info hidden">
-        <b>NYSC corps member</b>Marked outside PAYE per the Employee Handbook §3.13. No annual leave; sick leave allowed.
+        <b>NYSC corps member</b>Marked outside PAYE per the Employee Handbook §3.9. No annual leave; sick leave allowed.
       </div>
       <label class="check">
         <input type="checkbox" id="f-email-now" checked>
@@ -2776,7 +2777,7 @@ async function openPerson(id){
   $("p-alert").innerHTML = blocks.length
     ? '<div class="alert warn"><b>Needs attention</b>' + blocks.join(" ") + '</div>' : "";
 
-  await Promise.all([ pGlance(id, P_Y, P_M), pMonth(id, P_Y, P_M), pApprove(id, P_Y, P_M), pTargets(id), pPay(id), pFacts(), pAppts(id), pComplete(id), paintPermit(), pDeleteCheck(id), pDiscipline(id), pLeave(id), pHold(id), pOvertime(id), pAccess(id) ]);
+  await Promise.all([ pGlance(id, P_Y, P_M), pMonth(id, P_Y, P_M), pApprove(id, P_Y, P_M), pTargets(id), pPay(id), pFacts(), pAppts(id), pComplete(id), paintPermit(), pDeleteCheck(id), pDiscipline(id), pLeave(id), pHold(id), pAnnual(id), pOvertime(id), pAccess(id) ]);
   set("pr-eff", iso(new Date(Y, M, 1)));   // default: the first of next month
   set("st-eff", iso(now));
   $("promo").classList.add("hidden"); $("stat").classList.add("hidden"); $("typ").classList.add("hidden");
@@ -3274,7 +3275,7 @@ function typeFormChange(){
       'otherwise the stipend figure becomes their taxed salary. Annual leave opens up for them under their status, as for any employee.</div>';
   } else if(to === "nysc"){
     html = '<div class="alert warn"><b>No tax from ' + when + '</b>' +
-      'They will be treated as a corps member: no PAYE is computed (Employee Handbook \u00a73.13), and no annual leave, only sick leave.</div>';
+      'They will be treated as a corps member: no PAYE is computed (Employee Handbook \u00a73.9), and no annual leave, only sick leave.</div>';
   } else {
     html = '<div class="alert info"><b>Tax treatment does not change</b>Only the type recorded against them changes.</div>';
   }
@@ -3739,6 +3740,104 @@ async function pLeave(id){
 }
 
 // ============================================================
+// ANNUAL LEAVE (Employee Handbook v3.0, 8.4)
+// Start date, days worked a week (part-time: 2.8 x days), and carry-over
+// with a use-by date. The database works out every number.
+// ============================================================
+const alD = d => d ? new Date(String(d).slice(0,10) + "T00:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : "";
+const alN = n => { const x = Number(n || 0); return String(Math.round(x * 100) / 100); };
+let AL = null;
+async function pAnnual(id){
+  const box = $("p-annual"); if(!box) return;
+  box.innerHTML = "";
+  const { data, error } = await db.rpc("admin_annual_leave", { p_staff: id });
+  if(error){ console.warn("admin_annual_leave:", error.message); return; }
+  if(!P || P.id !== id) return;
+  AL = data;
+  if(!data || !data.eligible) return;          // corps members, interns, consultants: no annual leave
+  const y = data.year, ci = data.carry_in, co = data.carry_out;
+  const left = Number(data.earned) + Number(data.carried_in) - Number(data.taken);
+  const fact = (k, v) => '<div class="fact"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+  box.innerHTML = '<div class="panel"><div class="panel-head"><div><h3>Annual leave</h3>' +
+      '<div class="ps">Handbook 8.4: builds up from the start date in the first calendar year, then the full entitlement on 1 January. ' +
+      'Used once confirmed; earlier use needs the COO or CEO.</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
+        '<button onclick="alToggle(\'al-start\')">Start date</button>' +
+        '<button onclick="alToggle(\'al-days\')">Days worked a week</button>' +
+        '<button class="btn-primary" onclick="alToggle(\'al-carry\')">Carry over unused days</button></div></div>' +
+    (data.start_recorded ? "" : '<div class="alert warn" style="margin-top:0"><b>No start date recorded</b>Annual leave and service are being counted from ' +
+      alD(data.start) + ', the day the record was created. Set the real start date with the Start date button.</div>') +
+    '<div class="facts">' +
+      fact("Started", alD(data.start) + (data.confirmed ? "" : " \u00b7 not confirmed yet")) +
+      fact("Days worked a week", alN(data.work_days) + " \u00b7 " + alN(data.entitlement) + " days of annual leave a year") +
+      fact(String(y), (data.accruing ? "First calendar year: " + alN(data.earned) + " built up so far, " + alN(data.earned_by_year_end) + " by 31 December"
+                                      : alN(data.earned) + " days") +
+        " \u00b7 " + alN(data.taken) + " taken \u00b7 " + alN(left) + " left") +
+      (ci ? fact("Carried into " + y, alN(ci.days) + " day(s) from " + (y - 1) + ", use by " + alD(ci.use_by) +
+          ' <button class="rowbtn" style="color:var(--red)" onclick="alRemove(' + ci.id + ')">Remove</button>') : "") +
+      (co ? fact("Carried into " + (y + 1), alN(co.days) + " day(s), use by " + alD(co.use_by) + (co.by ? " \u00b7 approved by " + esc(co.by) : "") +
+          ' <button class="rowbtn" style="color:var(--red)" onclick="alRemove(' + co.id + ')">Remove</button>') : "") +
+    '</div>' +
+    '<div id="al-start" class="hidden" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">' +
+      '<div class="grid2"><div class="fld"><label>Date they started</label><input type="date" id="al-sd" value="' + esc(data.start_recorded ? data.start : "") + '"></div>' +
+      '<div class="fld"><label>Reason (recorded against your name)</label><input id="al-sd-note" placeholder="From the offer letter"></div></div>' +
+      '<div id="al-sd-msg"></div><button class="btn-primary" style="width:100%" id="al-sd-btn" onclick="alStart()">Save start date</button></div>' +
+    '<div id="al-days" class="hidden" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">' +
+      '<div class="grid2"><div class="fld"><label>Days worked a week</label><select id="al-wd">' +
+        [5,4.5,4,3.5,3,2.5,2,1.5,1,0.5].map(d => '<option value="' + d + '"' + (Number(data.work_days) === d ? " selected" : "") + '>' + d +
+          (d === 5 ? " (full week: 14 days a year)" : " (" + alN(2.8 * d) + " days a year)") + '</option>').join("") + '</select></div>' +
+      '<div class="fld"><label>Reason (recorded against your name)</label><input id="al-wd-note" placeholder="Part-time contract from March"></div></div>' +
+      '<p class="hint">Shorter hours over five days still count as five days: 14 of their normal days (Handbook 8.4).</p>' +
+      '<div id="al-wd-msg"></div><button class="btn-primary" style="width:100%" id="al-wd-btn" onclick="alDays()">Save</button></div>' +
+    '<div id="al-carry" class="hidden" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">' +
+      '<div class="grid2"><div class="fld"><label>Carry over from</label><select id="al-cy">' +
+        '<option value="' + y + '">' + y + ' into ' + (y + 1) + ' (' + alN(data.unused_this_year) + ' unused)</option>' +
+        '<option value="' + (y - 1) + '">' + (y - 1) + ' into ' + y + '</option></select></div>' +
+      '<div class="fld"><label>Days</label><input type="number" id="al-cd" min="0.5" step="0.5"></div></div>' +
+      '<div class="grid2"><div class="fld"><label>To be used by</label><input type="date" id="al-cu"></div>' +
+      '<div class="fld"><label>Reason (recorded against your name)</label><input id="al-cn" placeholder="Could not take leave during the project close-out"></div></div>' +
+      '<p class="hint">Handbook 8.4: carry-over is not automatic. Approve it for operational needs, protected leave or exceptional circumstances, with a date by which the days must be used.</p>' +
+      '<div id="al-c-msg"></div><button class="btn-primary" style="width:100%" id="al-c-btn" onclick="alCarry()">Approve carry-over</button></div>' +
+  '</div>';
+  const cy = new Date().getMonth() >= 9 ? y : y - 1;      // from October the question is usually this year into next
+  $("al-cy").value = String(cy);
+  $("al-cu").value = (cy + 1) + "-03-31";
+}
+function alToggle(id){ ["al-start","al-days","al-carry"].forEach(x => { const e = $(x); if(e) e.classList.toggle("hidden", x !== id || !e.classList.contains("hidden")); }); }
+async function alStart(){
+  if(!val("al-sd")){ msg("al-sd-msg","err","No date","Choose the date they started."); return; }
+  btn("al-sd-btn", true, "Saving");
+  const { data, error } = await db.rpc("admin_set_start_date", { p_staff: P.id, p_date: val("al-sd"), p_note: val("al-sd-note") });
+  btn("al-sd-btn", false, "Save start date");
+  if(error){ msg("al-sd-msg","err","Not saved", error.message); return; }
+  toast(data || "Saved."); pAnnual(P.id);
+}
+async function alDays(){
+  btn("al-wd-btn", true, "Saving");
+  const { data, error } = await db.rpc("admin_set_work_days", { p_staff: P.id, p_days: Number($("al-wd").value), p_note: val("al-wd-note") });
+  btn("al-wd-btn", false, "Save");
+  if(error){ msg("al-wd-msg","err","Not saved", error.message); return; }
+  toast(data || "Saved."); pAnnual(P.id);
+}
+async function alCarry(){
+  const days = Number(val("al-cd") || 0);
+  if(!(days > 0)){ msg("al-c-msg","err","How many days?","Enter the number of days to carry over."); return; }
+  btn("al-c-btn", true, "Approving");
+  const { data, error } = await db.rpc("admin_carry_over", { p_staff: P.id, p_from_year: Number($("al-cy").value), p_days: days,
+    p_use_by: val("al-cu"), p_note: val("al-cn") });
+  btn("al-c-btn", false, "Approve carry-over");
+  if(error){ msg("al-c-msg","err","Not approved", error.message); return; }
+  toast(data || "Approved."); pAnnual(P.id);
+}
+async function alRemove(cid){
+  if(!confirm("Remove this carry-over? The days go back to lapsing.")) return;
+  const { error } = await db.rpc("admin_remove_carry_over", { p_id: cid });
+  if(error){ toast("Could not remove. " + error.message); return; }
+  pAnnual(P.id);
+}
+window.alToggle = alToggle; window.alStart = alStart; window.alDays = alDays; window.alCarry = alCarry; window.alRemove = alRemove;
+
+// ============================================================
 // NOTICE TO ALL STAFF
 // One notice at a time, at the top of every Cowrie Shell page. Written
 // here, kept in the database (staff_notices), shown by notice.js.
@@ -3905,7 +4004,7 @@ async function pHold(id){
     const x = HDX = (!xr.error && xr.data) || null;
     if(!P || P.id !== id) return;
     const head = open.limit_passed
-      ? '<span class="hd-pill red">90 days reached</span><span>Day 90 was ' + hdD(open.limit_on) + '. The policy now calls for formal separation, or welcome them back if a position is available.</span>'
+      ? '<span class="hd-pill red">90 days reached</span><span>Day 90 was ' + hdD(open.limit_on) + '. Under Handbook 8.12 nothing ends by itself: carry out the separation review and record the outcome below (back to work, or employment ended). Until then their access stays limited to the hold screen.</span>'
       : '<span class="hd-pill">On extended unpaid leave</span><span>Since ' + hdD(open.starts_on) + (x ? ' · <b>day ' + x.day + ' of 90</b>' : "") + ' · day 90 is ' + hdD(open.limit_on) + '</span>';
     body = '<div class="hd-row">' + head + '</div>' +
       '<div class="hd-row" style="color:var(--muted)">Reason: ' + esc(open.reason) + (open.created_by_name ? ' · set by ' + esc(open.created_by_name) : "") + '</div>' +
@@ -4799,7 +4898,7 @@ async function addStaff(){
   };
   if(type === "nysc"){
     params.p_paye_exempt = true;
-    params.p_paye_exempt_basis = "NYSC corps member. The organisation stipend is tax-exempt per DLA Employee Handbook §3.13. No tax computed.";
+    params.p_paye_exempt_basis = "NYSC corps member. The organisation stipend is tax-exempt per DLA Employee Handbook §3.9. No tax computed.";
   }
   btn("f-btn", true, "Adding");
   const { error } = await db.rpc("admin_add_staff", params);

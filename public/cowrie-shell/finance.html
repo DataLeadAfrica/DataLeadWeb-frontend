@@ -282,6 +282,9 @@ body.sv-open{overflow:hidden}
   body.sv-open .sv-bar button, body.sv-open .sv-pickrow{display:none!important}
   body.sv-open .sv-bar{background:none;color:#000;position:static}
 }
+.tm-opts{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 12px}
+.tm-opts .fld{margin:0;min-width:240px}
+.tm-opts .hint{margin:0 0 6px;flex-basis:100%}
 </style>
 <script src="/cowrie-shell/notice.js" defer></script>
 </head>
@@ -374,11 +377,18 @@ body.sv-open{overflow:hidden}
     <div class="panel" id="tm13">
       <div class="panel-head">
         <div><h3>13th month salary, 2026</h3>
-          <div class="ps">One month's regular salary for each person whose 2026 plan is fully approved: their fixed monthly gross, with no overtime and nothing added or taken off for days.
+          <div class="ps">For each person whose 2026 plan is fully approved, from their fixed monthly salary, with no overtime and nothing added or taken off for days.
             Paid separately from December, with its own tax. You work it out; the CEO or COO certifies it; then you pay it.</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button onclick="tmExport()">Export bank schedule</button>
           <button class="btn-primary" id="tm-run" onclick="tmCompute()">Work out 13th month</button></div>
+      </div>
+      <div class="tm-opts">
+        <div class="fld"><label for="tm-basis">What to pay</label>
+          <select id="tm-basis"><option value="full_gross">Full monthly gross (as paid for 2026)</option><option value="basic">Gross basic only (as the handbook says)</option></select></div>
+        <div class="fld"><label for="tm-prorate">Time served</label>
+          <select id="tm-prorate"><option value="0">Full amount for everyone</option><option value="1">Prorated by days employed in the year</option></select></div>
+        <p class="hint">Your choice applies to everyone you work out now. Anything already certified or paid is not changed.</p>
       </div>
       <div id="tm-msg"></div>
       <div id="tm-list"><p style="color:var(--faint);font-size:13px">Loading&hellip;</p></div>
@@ -1248,23 +1258,28 @@ async function tmLoad(){
       (cert ? cert + " certified and ready to pay" : draft ? draft + " waiting for the CEO or COO to certify" : "All paid") + '</b>' +
       (cert ? 'Record it as paid from the Finance home ("To pay"), once the transfers have gone.' :
        draft ? 'They certify it in Admin, under 13th month. You can press Work out again to add anyone approved later.' : '') + '</div>' +
-    '<div style="overflow-x:auto"><table class="lg-table"><thead><tr><th>Staff</th><th class="n">13th month</th><th class="n">PAYE</th><th class="n">They receive</th><th>Bank</th><th>Status</th></tr></thead><tbody>' +
+    '<div style="overflow-x:auto"><table class="lg-table"><thead><tr><th>Staff</th><th>Worked out as</th><th class="n">13th month</th><th class="n">PAYE</th><th class="n">They receive</th><th>Bank</th><th>Status</th></tr></thead><tbody>' +
     TM13.map(r => '<tr><td>' + esc(r.staff) + (r.paye_exempt ? ' <small>corps member, no tax</small>' : '') + '</td>' +
+      '<td><small>' + tmBasis(r) + '</small></td>' +
       '<td class="n">' + N2(r.gross) + '</td><td class="n">' + N2(r.paye) + '</td><td class="n"><b>' + N2(r.net) + '</b></td>' +
       '<td>' + (r.account_number ? esc((r.bank_name || "") + " " + r.account_number) : '<b style="color:var(--red)">No bank details</b>') + '</td>' +
       '<td>' + (st[r.status] || r.status) + (r.paid_on ? ' ' + fmtDate(r.paid_on) : '') + '</td></tr>').join("") +
-    '<tr><td><b>Total, ' + TM13.length + ' people</b></td><td class="n"><b>' + N2(sum("gross")) + '</b></td><td class="n"><b>' + N2(sum("paye")) +
+    '<tr><td><b>Total, ' + TM13.length + ' people</b></td><td></td><td class="n"><b>' + N2(sum("gross")) + '</b></td><td class="n"><b>' + N2(sum("paye")) +
       '</b></td><td class="n"><b>' + N2(sum("net")) + '</b></td><td></td><td></td></tr></tbody></table></div>' +
     '<p class="hint" style="margin-top:10px">The 13th month tax (' + N2(sum("paye")) + ') is added to December\u2019s PAYE once certified, so December\u2019s remittance covers it.</p>';
 }
 async function tmCompute(){
-  if(!confirm("Work out the 13th month for everyone whose 2026 plan is fully approved?\n\nEach gets their fixed monthly salary, with its own tax. Anything already certified or paid is left as it is.")) return;
+  const basis = $("tm-basis").value, prorate = $("tm-prorate").value === "1";
+  const what = (basis === "basic" ? "their gross basic salary" : "their full monthly gross salary") +
+               (prorate ? ", prorated by the days they were employed in 2026" : ", in full");
+  if(!confirm("Work out the 13th month for everyone whose 2026 plan is fully approved?\n\nEach gets " + what + ", with its own tax. Anything already certified or paid is left as it is.")) return;
   btn("tm-run", true, "Working it out");
-  const { data, error } = await db.rpc("fin_compute_thirteenth", { p_year: 2026 });
+  const { data, error } = await db.rpc("fin_compute_thirteenth", { p_year: 2026, p_basis: basis, p_prorate: prorate });
   btn("tm-run", false, "Work out 13th month");
   if(error){ msg("tm-msg", "err", "Not worked out", error.message); return; }
   $("tm-msg").innerHTML = "";
-  toast("Worked out for " + data.worked_out + " " + (data.worked_out === 1 ? "person" : "people") + ". The CEO or COO certifies it next, in Admin.", true);
+  toast("Worked out for " + data.worked_out + " " + (data.worked_out === 1 ? "person" : "people") + ". The CEO or COO certifies it next, in Admin." +
+        (prorate && data.no_start_date ? " " + data.no_start_date + " had no start date on record, so they were counted from 1 January." : ""), true);
   tmLoad();
 }
 async function tmExport(){
@@ -1277,6 +1292,11 @@ async function tmExport(){
   const url = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
   const a = document.createElement("a"); a.href = url; a.download = "bank-schedule-13th-month-2026.csv"; a.click(); URL.revokeObjectURL(url);
   toast(pay.length + " line" + (pay.length > 1 ? "s" : "") + " exported.", true);
+}
+// how one person's 13th month was worked out, in words
+function tmBasis(r){
+  const what = r.basis === "basic" ? "Gross basic" : "Full monthly gross";
+  return what + (r.prorated ? ", " + r.days_served + " of " + r.days_in_year + " days" : ", in full");
 }
 window.tmCompute = tmCompute; window.tmExport = tmExport;
 

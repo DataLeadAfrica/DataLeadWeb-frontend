@@ -3665,7 +3665,7 @@ function holdSteps(p){
       'From ' + hsD(p.may_fill_from) + ' the organisation may fill your position permanently.</div>' +
       holdExt(p.ext3) + (p.ext2 && p.ext2.status === "approved" ? due(p.ext3, p.stage3_from) : "") + '</li>' +
     '<li class="hs-end' + (t >= p.separation_from ? " hs-now" : "") + '"><b>After 90 days</b> <span class="hs-d">from ' + hsD(p.separation_from) + '</span>' +
-      '<div>Formal separation, in line with your employment contract and labour law. A later return would be a new employment, subject to an available vacancy and management approval.</div></li>' +
+      '<div>A formal review of your employment by Human Resources, in line with your contract and labour law. Nothing ends automatically; any decision is approved by management and given to you in writing.</div></li>' +
   '</ol>';
 }
 function showHold(h){
@@ -3688,8 +3688,10 @@ function showHold(h){
   } else if(h.state === "limit_passed"){
     html = logo + '<h1>Your leave has reached 90 days</h1>' +
       '<p>Extended unpaid leave can last no more than 90 days. Yours reached that limit on <b>' + holdDate(h.limit_on) + '</b>.</p>' +
-      '<p>Under the policy this leads to formal separation, in line with your employment contract and labour law. The Head of Operations will contact you. ' +
-      'A later return would be a new employment, subject to an available vacancy and management approval.</p>' + foot;
+      '<p>Human Resources will now carry out a formal review of your employment, taking into account your circumstances, any medical considerations, ' +
+      'your contract and labour law. Nothing ends automatically: any decision will be approved by management and given to you in writing, ' +
+      'with the notice and final settlement that apply. The Head of Operations will contact you.</p>' +
+      '<p>Until then your account stays open on this page only. If you are able to return, please tell the Head of Operations as soon as you can.</p>' + foot;
   } else {
     const asked = h.request_at
       ? '<div class="alert ok" style="margin-top:0"><b>You have asked to come back from ' + holdDate(h.request_from) + '.</b>' +
@@ -4243,7 +4245,9 @@ async function tmSlip(){
   box.innerHTML = data.map(t => '<div class="card tm-card ' + (t.status === "paid" ? "done" : "") + '">' +
     '<div class="eyebrow">13th month payslip \u00b7 ' + t.year + '</div>' +
     '<h3>' + (t.status === "paid" ? "Paid on " + fmtDate(t.paid_on) : "Certified, to be paid shortly") + '</h3>' +
-    '<p>One month\u2019s regular salary, paid separately from December. Nothing is added or taken off for hours or days.</p>' +
+    '<p>' + (t.basis === "basic" ? "One month\u2019s basic salary" : "One month\u2019s regular salary") +
+      (t.prorated ? ", in proportion to the " + t.days_served + " of " + t.days_in_year + " days you were employed in " + t.year : "") +
+      ', paid separately from December. Nothing is added or taken off for hours or days.</p>' +
     '<table style="width:100%;font-size:14px;border-collapse:collapse">' +
       '<tr><td style="padding:5px 0">13th month salary</td><td style="text-align:right">' + N(t.gross) + '</td></tr>' +
       '<tr><td style="padding:5px 0">PAYE' + (t.paye_exempt ? ' (corps member: none)' : '') + '</td><td style="text-align:right">(' + N(t.paye) + ')</td></tr>' +
@@ -4407,13 +4411,13 @@ async function loadMinis(){
   }
 
   // Everyone can ask for leave, so the tile is always there. Sick leave is
-  // open to all, corps members and interns included (Handbook 3.13, 8.4).
+  // open to all, corps members and interns included (Handbook 3.9, 8.5).
   // Annual leave is for confirmed employees only, so the tile shows annual
   // days to those who have them, and sick days to everyone else.
   $("m-leave-k").textContent = "Leave";
   $("m-leave").innerHTML = '&mdash;';
   $("m-leave-s").textContent = "Ask for sick or other leave";
-  const { data: bal } = await db.from("my_leave_balance").select("kind,remaining,earned,taken,is_accruing,available_to_me,days_per_year");
+  const { data: bal } = await db.from("my_leave_balance").select("kind,remaining,earned,taken,is_accruing,available_to_me,days_per_year,carried,carry_use_by");
   const al = (bal || []).find(b => b.kind === "annual" && b.available_to_me);
   const sk = (bal || []).find(b => b.kind === "sick" && b.available_to_me);
   if(al){
@@ -4626,7 +4630,9 @@ async function loadLeave(){
       '<div class="k">' + esc(b.label) + '</div>' +
       '<div class="v">' + left + ' <small>of ' + (b.earned || b.days_per_year) + '</small></div>' +
       '<div class="s">' + (Number(b.taken || 0) > 0 ? b.taken + " taken" : "None taken") +
-        (b.pay_rate < 1 ? " \u00b7 " + Math.round(b.pay_rate * 100) + "% pay" : "") + '</div></button>';
+        (b.pay_rate < 1 ? " \u00b7 " + Math.round(b.pay_rate * 100) + "% pay" : "") +
+        (Number(b.carried || 0) > 0 ? " \u00b7 includes " + Number(b.carried) + " carried over" +
+          (b.carry_use_by ? ", use by " + fmtDate(b.carry_use_by) : "") : "") + '</div></button>';
   }).join("");
 
   // the picker: only what this person may actually ask for
@@ -4667,7 +4673,13 @@ function lvKind(){
       ? "Required."
       : "Only needed if it is more than " + b.needs_evidence_over + " day" + (b.needs_evidence_over===1?"":"s") + ".";
   }
-  $("lv-reason-lab").textContent = k === "sick" ? "What is wrong (optional)" : "Reason";
+  $("lv-reason-lab").textContent = k === "sick" ? "Anything your manager should know (optional)"
+    : k === "other" ? "What is it for? (an exam, a course, your wedding, civic duty, religious observance)"
+    : k === "maternity" ? "Reason (needed if you are extending your maternity leave)"
+    : "Reason";
+  $("lv-reason").placeholder = k === "sick"
+    ? "No medical details needed here. Your certificate goes only to the Head of Operations and the CEO."
+    : "A short note for your manager.";
   lvSickCheck();
   $("lv-btn").textContent = b.needs_senior
     ? "Send to my line manager" : "Send to my line manager";
@@ -4700,7 +4712,7 @@ async function lvFrom(){
   await lvCount();
 }
 
-// ---- sick leave again in the same month: a doctor's report is needed (Handbook 8.4) ----
+// ---- sick leave again in the same month: a doctor's report is needed (Handbook 8.5) ----
 let SICK_PRIOR = [];
 const LV_DOW3 = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], LV_MON3 = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const lvDay = d => { const x = new Date(d + "T00:00:00"); return LV_DOW3[x.getDay()] + " " + x.getDate() + " " + LV_MON3[x.getMonth()]; };
@@ -4725,7 +4737,7 @@ async function lvSickCheck(){
   const when = SICK_PRIOR.map(r => lvDay(r.starts_on) + (r.ends_on !== r.starts_on ? " to " + lvDay(r.ends_on) : "") +
     (r.state === "approved" ? "" : " (awaiting approval)")).join(", ");
   box.innerHTML = '<div class="alert warn" style="margin-top:0"><b>You have already taken sick leave in ' + esc(month) + '</b>' +
-    'On ' + esc(when) + '. We hope you are feeling better. Under the Employee Handbook (8.4), a second sick leave in the same month ' +
+    'On ' + esc(when) + '. We hope you are feeling better. Under the Employee Handbook (8.5), a second sick leave in the same month ' +
     'needs a certificate from a registered doctor. Please attach it below; without it, the request cannot be sent.</div>';
   // the evidence box is required this time, whatever the length
   $("lv-evi-row").classList.remove("hidden");
@@ -4742,6 +4754,20 @@ async function autofillLeaveEnd(){
   const k = $("lv-kind").value, f = val("lv-from");
   const b = BAL.find(x => x.kind === k);
   if(!k || !f || !b) return;
+
+  // Do not overwrite a date they have already chosen for themselves.
+  if(val("lv-to") && val("lv-to") !== LV_AUTOFILLED) return;
+
+  // Leave measured in the calendar (Handbook v3.0): maternity and adoption are
+  // three calendar months, disability six, extended sick leave up to 42 days.
+  if(b.max_calendar_months || b.max_calendar_days){
+    const [y, m, d] = f.split("-").map(Number);
+    const end = b.max_calendar_months ? new Date(y, m - 1 + Number(b.max_calendar_months), d - 1)
+                                      : new Date(y, m - 1, d + Number(b.max_calendar_days) - 1);
+    const iso = end.getFullYear() + "-" + String(end.getMonth() + 1).padStart(2, "0") + "-" + String(end.getDate()).padStart(2, "0");
+    $("lv-to").value = iso; LV_AUTOFILLED = iso;
+    return;
+  }
 
   // Only leave with a fixed statutory entitlement. Annual is taken in
   // pieces, so filling in all fourteen days would be a nuisance.
@@ -4769,18 +4795,26 @@ async function lvCount(){
   if(oops("The day count", error)) return;
   const days = Number(data || 0);
   const b = BAL.find(x => x.kind === k);
-  const left = b && b.remaining !== null ? Number(b.remaining) : null;
+  const left = b && b.remaining !== null && b.remaining !== undefined ? Number(b.remaining) : null;
 
-  let msg = "<b>" + days + " working day" + (days===1?"":"s") + "</b>";
+  const calendar = b && (b.max_calendar_months || b.max_calendar_days);
+  const cdays = Math.round((new Date(t + "T00:00:00") - new Date(f + "T00:00:00")) / 86400000) + 1;
+  let msg = calendar
+    ? "<b>" + cdays + " calendar day" + (cdays===1?"":"s") + " (" + days + " working day" + (days===1?"":"s") + ")</b>"
+    : "<b>" + days + " working day" + (days===1?"":"s") + "</b>";
   if(days === 0){ box.className = "alert warn"; box.innerHTML = msg + "Weekends and public holidays are not leave. Pick working days."; return; }
 
   const bits = [];
   if(left !== null) bits.push(left - days >= 0
     ? "You would have " + (left - days).toFixed(1).replace(/\.0$/,"") + " left."
     : "That is " + (days - left).toFixed(1).replace(/\.0$/,"") + " more than you have.");
-  if(b && b.pay_rate < 1) bits.push(b.pay_rate === 0
-    ? "Unpaid."
-    : "Paid at " + Math.round(b.pay_rate*100) + "% (Employee Handbook)." );
+  const rate = b ? Number(b.my_pay_rate !== null && b.my_pay_rate !== undefined ? b.my_pay_rate : b.pay_rate) : 1;
+  if(b && k === "other") bits.push("Paid or unpaid: the COO or CEO decides when they grant it.");
+  else if(b && b.paid_after_months && rate === 0)
+    bits.push("Unpaid, because you have less than " + b.paid_after_months + " months' service. Your leave and your job are still protected (Employee Handbook 8.7).");
+  else if(b && rate < 1) bits.push(rate === 0 ? "Unpaid." : "Paid at " + Math.round(rate*100) + "% (Employee Handbook).");
+  if(b && k === "annual" && b.usable_now === false)
+    bits.push("You are not confirmed yet, so the COO or the CEO decides whether you may use it now.");
   const repeatSick = k === "sick" && SICK_PRIOR.length > 0;
   if(repeatSick) bits.push("Needs a certificate from a registered doctor, because it is your second sick leave this month.");
   else if(b && b.needs_evidence_over !== null && days > b.needs_evidence_over)
@@ -4792,7 +4826,11 @@ async function lvCount(){
   // leave and a full one should never look the same on this screen.
   const full = b && b.days_per_year !== null && b.days_per_year !== undefined ? Number(b.days_per_year) : null;
   let changed = "";
-  if(full && k !== "annual" && LV_AUTOFILLED && t !== LV_AUTOFILLED){
+  if(calendar && LV_AUTOFILLED && t !== LV_AUTOFILLED){
+    changed = '<div style="margin-top:7px;color:var(--clay)">' +
+      (t < LV_AUTOFILLED ? "You have chosen an earlier end date. The full leave from that start would run to " + fmtDate(LV_AUTOFILLED) + "."
+                         : "That is past the usual end, " + fmtDate(LV_AUTOFILLED) + ". Only an approved extension can go further.") + '</div>';
+  } else if(full && k !== "annual" && LV_AUTOFILLED && t !== LV_AUTOFILLED){
     changed = '<div style="margin-top:7px;color:var(--clay)">' +
       "You have changed the end date. The full entitlement is " + full +
       " working days, ending " + fmtDate(LV_AUTOFILLED) + ". You are asking for " + days +
@@ -4812,9 +4850,13 @@ async function askLeave(){
     await lvSickCheck();
     if(SICK_PRIOR.length && !$("lv-evi").files[0]){
       msg("lv-msg","err","Attach your doctor's report",
-          "This is your second sick leave this month, so a certificate from a registered doctor is needed (Employee Handbook 8.4).");
+          "This is your second sick leave this month, so a certificate from a registered doctor is needed (Employee Handbook 8.5).");
       return;
     }
+  }
+  if(k === "other" && !(val("lv-reason") || "").trim()){
+    msg("lv-msg","err","Say what it is for","An exam, a course, your wedding, civic duty, religious observance or something else.");
+    return;
   }
 
   btn("lv-btn", true, "Sending");
@@ -4874,7 +4916,8 @@ async function loadMyLeaveList(){
     const who  = l.senior || l.manager;
     return '<div class="qrow"><span class="t"><b>' + esc(l.label) + ' \u00b7 ' + l.days +
       ' day' + (Number(l.days)===1?"":"s") + '</b><span>' + fmtRange(l.starts_on, l.ends_on) +
-      (l.pay_rate < 1 ? " \u00b7 " + (l.pay_rate === 0 ? "unpaid" : Math.round(l.pay_rate*100) + "% pay") : "") +
+      (l.pay_rate < 1 ? " \u00b7 " + (Number(l.pay_rate) === 0 ? "unpaid" : Math.round(l.pay_rate*100) + "% pay") : "") +
+      (l.early_use ? " \u00b7 before confirmation" : "") +
       (who ? " \u00b7 " + esc(who) : "") + '</span>' +
       (note ? '<span style="color:var(--muted);font-style:italic">\u201c' + esc(note) + '\u201d</span>' : "") +
       '</span>' +
@@ -4915,20 +4958,31 @@ async function loadLeaveQueue(){
         (l.has_evidence ? ' \u00b7 <span style="color:var(--green)">doctor\u2019s report attached</span>' : "");
       if(last90 >= 2) often += ' \u00b7 <span style="color:var(--amber)">' + last90 + ' other sick leaves in the last 3 months</span>';
     }
+    // Handbook v3.0 details the approver should see before deciding
+    let extra = "";
+    if(["maternity","adoption","disability","extended_sick"].includes(l.kind))
+      extra += " \u00b7 " + l.calendar_days + " calendar days";
+    if(["maternity","adoption"].includes(l.kind))
+      extra += Number(l.pay_rate) === 0 ? ' \u00b7 <span style="color:var(--amber)">unpaid: under six months\u2019 service</span>' : " \u00b7 half pay";
+    if(l.early_use) extra += ' \u00b7 <span style="color:var(--amber)">before confirmation: early use needs the COO or CEO</span>';
+    if(l.kind === "other" && l.is_final) extra += " \u00b7 you decide whether it is paid";
+    const grant = l.kind === "other" && l.is_final
+      ? '<button class="btn-primary" style="margin-left:6px" onclick="decideLeave(' + l.id + ', true, false)">Grant unpaid</button>' +
+        '<button class="btn-primary" style="margin-left:6px" onclick="decideLeave(' + l.id + ', true, true)">Grant paid</button>'
+      : '<button class="btn-primary" style="margin-left:6px" onclick="decideLeave(' + l.id + ', true)">' +
+        (l.state === "with_manager" ? "Approve" : "Grant") + '</button>';
     return '<div class="qrow"><span class="dot todo"></span>' +
       '<span class="t"><b>' + esc(l.staff) + ' \u00b7 ' + esc(l.label) + '</b>' +
       '<span>' + l.days + ' day' + (Number(l.days)===1?"":"s") + ' \u00b7 ' +
-      fmtRange(l.starts_on, l.ends_on) + ' \u00b7 ' + stage + pot + (repeat ? "" : evi) + often + '</span>' +
+      fmtRange(l.starts_on, l.ends_on) + ' \u00b7 ' + stage + pot + (repeat ? "" : evi) + often + extra + '</span>' +
       (l.reason ? '<span style="font-style:italic">\u201c' + esc(l.reason) + '\u201d</span>' : "") +
       '</span>' +
-      '<button onclick="decideLeave(' + l.id + ', false)">Decline</button>' +
-      '<button class="btn-primary" style="margin-left:6px" onclick="decideLeave(' + l.id + ', true)">' +
-      (l.state === "with_manager" ? "Approve" : "Grant") + '</button></div>';
+      '<button onclick="decideLeave(' + l.id + ', false)">Decline</button>' + grant + '</div>';
   }).join("");
   return data.length;
 }
 
-async function decideLeave(id, approve){
+async function decideLeave(id, approve, paid){
   let note = null;
   if(!approve){
     note = prompt("Why are you declining? They will see this.");
@@ -4941,7 +4995,9 @@ async function decideLeave(id, approve){
   const { data: lv, error: lve } = await db.from("leave_to_approve").select("*").eq("id", id).maybeSingle();
   if(lve) console.warn("who to tell:", lve.message);
 
-  const { data, error } = await db.rpc("decide_leave", { p_id: id, p_approve: approve, p_note: note });
+  const args = { p_id: id, p_approve: approve, p_note: note };
+  if(approve && (paid === true || paid === false)) args.p_paid = paid;
+  const { data, error } = await db.rpc("decide_leave", args);
   if(error){ toast("Could not do that. " + error.message); return; }
 
   // only tell them when it is actually settled: a nod from the manager that
