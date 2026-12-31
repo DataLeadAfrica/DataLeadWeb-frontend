@@ -74,6 +74,33 @@ label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
 textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--clr-gray-light);border-radius:8px;min-height:64px;resize:vertical}
 textarea:focus{outline:2px solid var(--clr-orange);outline-offset:-1px;border-color:var(--clr-orange)}
 .back{background:none;border:none;color:var(--muted);font-size:13px;padding:0 0 16px;text-decoration:underline}
+/* my journey */
+.jr-line{position:relative;margin:8px 4px 4px}
+.jr-axis{position:absolute;left:0;right:0;height:3px;background:var(--clr-orange-light);border-radius:2px}
+.jr-axis i{position:absolute;top:0;left:0;height:3px;background:var(--clr-orange);border-radius:2px}
+.jr-tick{position:absolute;width:1px;height:8px;background:var(--faint);transform:translateX(-.5px)}
+.jr-yr{position:absolute;font-size:11px;color:var(--faint);transform:translateX(-50%);white-space:nowrap}
+.jr-stem{position:absolute;width:1px;background:var(--line)}
+.jr-dot{position:absolute;width:24px;height:24px;border-radius:50%;transform:translateX(-50%);color:#fff;font-size:11px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:pointer;padding:0;font-family:var(--body)}
+.jr-dot:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.jr-an{position:absolute;width:9px;height:9px;transform:translate(-50%,-3px) rotate(45deg);background:var(--sand);border:1px solid var(--faint)}
+.jr-now{position:absolute;transform:translateX(-50%);font-size:10.5px;color:var(--clr-orange);font-weight:600;white-space:nowrap}
+.k-start{background:var(--ink)} .k-type{background:var(--clr-orange)} .k-confirm{background:#2f6fb0} .k-pay{background:var(--green)}
+.k-promotion{background:var(--clay)} .k-role{background:#8a5b0b} .k-bonus{background:#7b5ea7} .k-end{background:var(--red)}
+.jr-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:14px}
+.jr-legend span{display:inline-flex;align-items:center;gap:6px}.jr-legend b{width:10px;height:10px;border-radius:50%;display:inline-block}
+.jr-list{list-style:none}
+.jr-list li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.jr-list li:first-child{border-top:none}
+.jr-list li.flash{background:var(--clr-orange-light);border-radius:8px}
+.jr-list .n{width:24px;height:24px;border-radius:50%;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.jr-list .d{font-size:12px;color:var(--faint)} .jr-list .t{font-weight:500} .jr-list .x{font-size:13px;color:var(--muted)}
+.jr-list li.an .t{font-weight:400;color:var(--muted)}
+.jr-pct{color:var(--green);font-weight:600}
+.jr-sum{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 18px}
+.jr-sum>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}
+.jr-sum .v{font-family:var(--display);font-size:20px} .jr-sum .k{font-size:11.5px;color:var(--muted)}
 .back:hover{color:var(--clr-gray)}
 .alert.warn{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
 .hint{font-size:12px;color:var(--faint);margin-top:5px}
@@ -735,6 +762,7 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
 
     <div class="more">
       <button onclick="go('profile')">My details</button>
+      <button onclick="go('journey')">My journey</button>
       <button onclick="go('finance')">My finance</button>
       <button onclick="go('timesheet')">Sign off the month</button>
       <button onclick="go('leave')">Leave</button>
@@ -751,6 +779,31 @@ table.rcpt .dn{display:block;font-style:normal;font-size:11px;color:var(--clay);
       Each shell is a working day. Tap one to log it.<br>
       A cowrie was West Africa&rsquo;s unit of account: you counted shells to know what you had.
     </p>
+  </section>
+
+  <!-- ---------- my journey ---------- -->
+  <section id="v-journey" class="hidden">
+    <button class="back" onclick="go('home')">&larr; Back</button>
+    <div class="eyebrow">Your history</div>
+    <h1 style="font-size:26px;margin-bottom:4px">My journey</h1>
+    <p style="color:var(--muted);margin-bottom:16px" id="jr-lede">Loading&hellip;</p>
+    <div class="jr-sum" id="jr-sum"></div>
+    <div class="card">
+      <h3>Your time with Data-Lead Africa</h3>
+      <p class="cardsub">Each dot is a milestone. Tap one to see it in the list below. The diamonds are work anniversaries.</p>
+      <div class="jr-line" id="jr-line"></div>
+      <div class="jr-legend" id="jr-legend"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <h3>Milestones</h3>
+        <label style="font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer">
+          <input type="checkbox" id="jr-amt" onchange="jrRender()" style="width:auto;height:auto;margin:0"> Show amounts</label>
+      </div>
+      <ol class="jr-list" id="jr-list"></ol>
+      <p class="hint" style="margin-top:12px">Built from your records on the portal. Pay changes before the portal started are not shown.
+        If something is missing or wrong, please tell the Head of Operations.</p>
+    </div>
   </section>
 
   <!-- ---------- policies + targets + who you are ---------- -->
@@ -1701,11 +1754,12 @@ window.reviewTs=reviewTs; window.reviewPlan=reviewPlan; window.openReview=openRe
 window.openPlanReview=openPlanReview; window.setTarget=setTarget; window.rateTarget=rateTarget;
 window.loadTeamTargets=loadTeamTargets; window.tgKind=tgKind; window.tgDates=tgDates;
 
-const VIEWS = ["home","profile","timesheet","plans","approvals","review","planreview","team","finance","policies","leave","overtime","req","dc","thirteenth","tmreview"];
+const VIEWS = ["home","profile","timesheet","plans","approvals","review","planreview","team","finance","policies","leave","overtime","req","dc","thirteenth","tmreview","journey"];
 function go(v){
   VIEWS.forEach(k => $("v-"+k).classList.toggle("hidden", k!==v));
   window.scrollTo(0,0);
   if(v === "profile"){ loadExtras(); if(!FIRST_RUN) showStep(0); }
+  if(v === "journey") loadJourney();
   if(v === "home" || v === "timesheet") loadTimesheet();
   if(v === "plans") loadPlan();
   if(v === "approvals") loadApprovals();
@@ -3633,6 +3687,111 @@ function xmasClose(){
   document.removeEventListener("keydown", xmasEsc);
 }
 window.xmasClose = xmasClose;
+
+// ============================================================
+// MY JOURNEY
+// A number line of the person's time here: when they started, became
+// full staff, were confirmed, pay rises, promotions, appointments, 13th
+// month allowances. The database gathers the milestones (staff_journey);
+// this only draws them. Amounts stay hidden unless they ask to see them.
+// ============================================================
+let JR = null;
+const JR_KIND = { start:"Started", type:"Became full staff", confirm:"Confirmed", pay:"Pay", promotion:"Promotion",
+                  role:"Appointment", bonus:"13th month", end:"Left" };
+const jrD = d => new Date(String(d).slice(0,10) + "T00:00:00");
+const jrFmt = d => jrD(d).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" });
+const jrN = n => "\u20a6" + Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 });
+function jrSpan(a, b){
+  let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+  if(b.getDate() < a.getDate()) m--;
+  m = Math.max(0, m);
+  const y = Math.floor(m / 12), mm = m % 12;
+  return [y ? y + " year" + (y > 1 ? "s" : "") : "", mm ? mm + " month" + (mm > 1 ? "s" : "") : ""].filter(Boolean).join(" ") || "Under a month";
+}
+async function loadJourney(){
+  $("jr-lede").textContent = "Loading\u2026";
+  const { data, error } = await db.rpc("staff_journey");
+  if(error){ $("jr-lede").textContent = "Your journey could not be loaded. " + error.message; return; }
+  JR = data;
+  jrRender();
+}
+function jrRender(){
+  const j = JR; if(!j) return;
+  const today = jrD(j.today), joined = jrD(j.joined), first = esc((PROFILE.full_name || "").split(/\s+/)[0] || "");
+  const evs = (j.events || []).map(e => Object.assign({}, e));
+  // work anniversaries from the day they first joined
+  const an = [];
+  for(let y = 1; y < 60; y++){
+    const d = new Date(joined.getFullYear() + y, joined.getMonth(), joined.getDate());
+    if(d > today) break;
+    an.push({ on: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"), kind:"anniv", title: y + " year" + (y > 1 ? "s" : "") + " with Data-Lead Africa" });
+  }
+  const showAmt = $("jr-amt").checked;
+  const rises = evs.filter(e => (e.kind === "pay" || e.kind === "promotion") && Number(e.pct) > 0).length;
+  const promos = evs.filter(e => e.kind === "promotion").length;
+  $("jr-lede").textContent = first + ", you have been with Data-Lead Africa since " + jrFmt(j.joined) + "." +
+    (j.service_start !== j.joined ? " Your service for leave and benefits counts from " + jrFmt(j.service_start) + "." : "");
+  $("jr-sum").innerHTML =
+    '<div><div class="v">' + jrSpan(joined, today) + '</div><div class="k">with Data-Lead Africa</div></div>' +
+    '<div><div class="v">' + rises + '</div><div class="k">pay rise' + (rises === 1 ? "" : "s") + '</div></div>' +
+    '<div><div class="v">' + promos + '</div><div class="k">promotion' + (promos === 1 ? "" : "s") + '</div></div>' +
+    (j.job_title ? '<div><div class="v" style="font-size:15px;line-height:1.3">' + esc(j.job_title) + '</div><div class="k">your role now</div></div>' : "");
+
+  // ---- the number line ----
+  const t0 = joined.getTime(), t1 = Math.max(today.getTime(), t0 + 86400000 * 30);
+  const pos = d => 2 + 96 * (jrD(d).getTime() - t0) / (t1 - t0);          // 2%..98% of the width
+  const ROW = 30, rows = [];
+  const gap = Math.max(4, 30 / (($("jr-line").clientWidth) || 600) * 100);   // dots need about 30px between them
+  evs.forEach((e, i) => {
+    e.n = i + 1; e.x = Math.min(98, Math.max(2, pos(e.on)));
+    let r = 0; while(rows[r] !== undefined && e.x - rows[r] < gap) r++;   // stack dots that are close together
+    rows[r] = e.x; e.row = r;
+  });
+  const nRows = Math.max(1, rows.length), axisY = nRows * ROW + 12, h = axisY + 40;
+  let html = '<div style="position:relative;height:' + h + 'px">';
+  html += '<div class="jr-axis" style="top:' + axisY + 'px"><i style="width:' + (pos(j.today)) + '%"></i></div>';
+  for(let y = joined.getFullYear() + 1; y <= today.getFullYear(); y++){
+    const x = pos(y + "-01-01");
+    if(x < 4 || x > 96) continue;
+    html += '<div class="jr-tick" style="left:' + x + '%;top:' + (axisY + 4) + 'px"></div>' +
+            '<div class="jr-yr" style="left:' + x + '%;top:' + (axisY + 13) + 'px">' + y + '</div>';
+  }
+  html += '<div class="jr-yr" style="left:2%;top:' + (axisY + 13) + 'px;transform:none">' + joined.getFullYear() + '</div>';
+  html += '<div class="jr-now" style="left:' + Math.min(96, pos(j.today)) + '%;top:' + (axisY + 26) + 'px">Today</div>';
+  an.forEach(a => { html += '<div class="jr-an" style="left:' + pos(a.on) + '%;top:' + axisY + 'px" title="' + esc(a.title) + '"></div>'; });
+  evs.forEach(e => {                                   // the stems first, so no line runs over a dot
+    const top = axisY - 12 - (e.row + 1) * ROW + 6;
+    html += '<div class="jr-stem" style="left:' + e.x + '%;top:' + (top + 24) + 'px;height:' + (axisY - top - 24) + 'px"></div>';
+  });
+  evs.forEach(e => {
+    const top = axisY - 12 - (e.row + 1) * ROW + 6;
+    html += '<button class="jr-dot k-' + e.kind + '" style="left:' + e.x + '%;top:' + top + 'px" onclick="jrShow(' + e.n + ')" ' +
+      'title="' + esc(jrFmt(e.on) + ": " + e.title) + '" aria-label="' + esc(e.n + ". " + jrFmt(e.on) + ": " + e.title) + '">' + e.n + '</button>';
+  });
+  $("jr-line").innerHTML = html + '</div>';
+  const used = [...new Set(evs.map(e => e.kind))];
+  $("jr-legend").innerHTML = used.map(k => '<span><b class="k-' + k + '"></b>' + JR_KIND[k] + '</span>').join("") +
+    (an.length ? '<span><b style="background:var(--sand);border:1px solid var(--faint);border-radius:2px;transform:rotate(45deg)"></b>Anniversary</span>' : "");
+
+  // ---- the list ----
+  const all = evs.concat(an).sort((a, b) => a.on < b.on ? -1 : a.on > b.on ? 1 : (a.kind === "anniv") - (b.kind === "anniv"));
+  $("jr-list").innerHTML = all.map(e => {
+    if(e.kind === "anniv") return '<li class="an"><span></span><span><span class="d">' + jrFmt(e.on) + '</span><div class="t">\u2666 ' + esc(e.title) + '</div></span></li>';
+    let money = "";
+    if(e.pct !== undefined && e.pct !== null) money += ' <span class="jr-pct">' + (Number(e.pct) > 0 ? "+" : "") + e.pct + '%</span>';
+    if(showAmt && e.amount) money += '<div class="x">' + jrN(e.amount) + (e.kind === "bonus" ? "" : " a month") +
+      (e.from ? " (was " + jrN(e.from) + ")" : "") + '</div>';
+    return '<li id="jr-' + e.n + '"><span class="n k-' + e.kind + '">' + e.n + '</span><span>' +
+      '<span class="d">' + jrFmt(e.on) + '</span><div class="t">' + esc(e.title) + money + '</div>' +
+      (e.detail ? '<div class="x">' + esc(e.detail) + '</div>' : "") + '</span></li>';
+  }).join("");
+}
+function jrShow(n){
+  const li = $("jr-" + n); if(!li) return;
+  li.scrollIntoView({ behavior:"smooth", block:"center" });
+  li.classList.add("flash"); setTimeout(() => li.classList.remove("flash"), 1600);
+}
+window.jrRender = jrRender; window.jrShow = jrShow;
 
 // ============================================================
 // ACCOUNT ON HOLD: EXTENDED UNPAID LEAVE  (the 30 / 60 / 90-day policy)
